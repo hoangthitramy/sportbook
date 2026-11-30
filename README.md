@@ -1,19 +1,44 @@
-# SportBook: Hệ thống đặt sân thể thao
+<p align="center"><img src="docs/screenshots/cover.png" alt="SportBook" width="100%"></p>
 
-Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Khách tìm sân trống, đặt chỗ, đặt cọc qua VNPay. Chủ sân quản lý sân, bảng giá theo khung giờ và xem thống kê doanh thu.
+# SportBook: Đặt sân thể thao online
+
+Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Người chơi xem giờ trống **theo thời gian thực**, giữ chỗ và đặt cọc qua **VNPay**. Chủ sân quản lý sân, bảng giá theo khung giờ và theo dõi doanh thu, tỷ lệ lấp đầy.
+
+![CI](https://github.com/hoangthitramy/sportbook/actions/workflows/ci.yml/badge.svg)
 
 **Công nghệ:** PHP 8.4 · Laravel 13 · MySQL · Sanctum · Node.js · Express · Socket.IO · Alpine.js · Docker · GitHub Actions
 
-## Giao diện web
+## Ảnh chụp màn hình
 
-Laravel phục vụ luôn một giao diện web một trang (`resources/views/app.blade.php` + `public/js/app.js`, dùng Alpine.js), gọi REST API cùng domain:
+| Trang chủ | Lịch sân, chọn giờ |
+|---|---|
+| ![Trang chủ](docs/screenshots/home.png) | ![Lịch sân](docs/screenshots/venue.png) |
+| **Vé đặt sân sau khi đặt cọc** | **Bảng điều khiển chủ sân** |
+| ![Chi tiết đơn](docs/screenshots/booking.png) | ![Quản lý sân](docs/screenshots/owner.png) |
 
-- **Khách:** tìm sân theo môn/quận → chọn sân con và ngày → bấm ô bắt đầu và ô kết thúc trên lịch 30 phút → xem tổng tiền, tiền cọc → giữ chỗ → đặt cọc (VNPay hoặc nút *thanh toán thử* ở bản demo) → theo dõi đơn, đếm ngược thời gian giữ chỗ, hủy đơn (báo trước số tiền được hoàn).
-- **Chủ sân:** thống kê doanh thu, tiền cọc, tỷ lệ lấp đầy, top sân; lịch đặt theo ngày; thêm cụm sân, sân con, khung giá.
-- **Realtime:** khi người khác đặt hoặc hủy, các ô trên lịch tự đổi màu, không cần tải lại trang. Nếu khung giờ bạn đang chọn vừa bị người khác đặt, giao diện báo ngay.
-- Responsive cho điện thoại, hỗ trợ dark mode.
+<p align="center"><img src="docs/screenshots/mobile.png" alt="Giao diện điện thoại" width="300"></p>
 
-> `BOOKING_DEMO_PAYMENTS=true` bật nút *thanh toán thử* (endpoint `POST /api/bookings/{id}/demo-pay`) để demo khi chưa có tài khoản VNPay. Mặc định tắt.
+## Tính năng
+
+**Người chơi**
+- Tìm sân theo môn, khu vực, tên; xem tiện ích, bảng giá, chính sách của từng sân
+- Lịch 14 ngày chia ô 30 phút, giờ vàng tô màu riêng; bấm ô bắt đầu và ô kết thúc để chọn giờ
+- Lịch **tự cập nhật** khi người khác đặt hoặc hủy (Socket.IO); báo ngay nếu giờ đang chọn vừa bị đặt
+- Giữ chỗ 10 phút có đồng hồ đếm ngược, đặt cọc 30% qua VNPay, xem vé điện tử và tiến trình đơn
+- Hủy đơn: hệ thống báo trước số tiền được hoàn (hủy trước 24 giờ hoàn 100% cọc)
+- Quản lý tài khoản: sửa hồ sơ, đổi mật khẩu (tự đăng xuất các thiết bị khác)
+
+**Chủ sân**
+- Tổng quan: doanh thu, tiền cọc, tỷ lệ lấp đầy, biểu đồ doanh thu theo ngày, top sân
+- Lịch đặt theo ngày, lọc theo cụm sân, kèm thông tin liên hệ của khách
+- Thêm/sửa cụm sân (giờ mở cửa, tiện ích), thêm sân con, tạm đóng sân, cài khung giá giờ vàng và cuối tuần
+
+**Giao diện**
+- Logo, favicon, bộ icon SVG và hình minh họa mặt sân vẽ bằng code, không phụ thuộc ảnh ngoài
+- Responsive cho điện thoại (menu thu gọn, thanh đặt sân cố định ở đáy màn hình), tự đổi theo dark mode
+- Ảnh xem trước khi chia sẻ link (Open Graph), trang 404, trang kết quả thanh toán VNPay
+
+> `BOOKING_DEMO_PAYMENTS=true` bật lựa chọn *thanh toán thử* (`POST /api/bookings/{id}/demo-pay`) để demo khi chưa có tài khoản VNPay. Mặc định tắt.
 
 ## Kiến trúc
 
@@ -78,7 +103,7 @@ REALTIME_SECRET=dev-secret npm run dev   # http://localhost:3001
 
 Để bật realtime, đặt trong `api/.env`: `REALTIME_URL=http://localhost:3001`, `REALTIME_PUBLIC_URL=http://127.0.0.1:3001`, `REALTIME_SECRET=dev-secret`.
 
-Dữ liệu mẫu (`--seed`) gồm 5 cụm sân ở Hà Nội và khoảng 700 đơn đặt trong 2 tuần qua và tuần tới, để trang thống kê có số liệu.
+Dữ liệu mẫu (`--seed`) gồm 5 cụm sân ở Hà Nội và khoảng 1.400 đơn đặt trong 30 ngày qua và tuần tới, để trang thống kê có số liệu.
 
 **Tài khoản demo** (mật khẩu đều là `password`):
 
@@ -103,7 +128,8 @@ Dữ liệu mẫu (`--seed`) gồm 5 cụm sân ở Hà Nội và khoảng 700 �
 | POST | `/api/bookings/{id}/cancel` | Hủy, tự tính tiền hoàn |
 | GET | `/api/payments/vnpay/ipn` | Webhook VNPay |
 | CRUD | `/api/owner/venues`, `/courts`, `/price-rules` | Chủ sân quản lý sân và bảng giá |
-| GET | `/api/owner/stats?from=&to=` | Doanh thu, tỷ lệ lấp đầy, top sân |
+| GET | `/api/owner/stats?from=&to=` | Doanh thu (cả theo ngày), tỷ lệ lấp đầy, top sân |
+| PATCH · PUT | `/api/auth/me` · `/api/auth/password` | Sửa hồ sơ, đổi mật khẩu |
 
 Ví dụ đặt sân:
 
@@ -116,7 +142,7 @@ curl -X POST localhost:8000/api/bookings \
 ## Test
 
 ```bash
-cd api && php artisan test        # 25 test: đặt trùng, tính giá, hủy/hoàn cọc, chữ ký + IPN VNPay, phân quyền, thống kê
+cd api && php artisan test        # 28 test: đặt trùng, tính giá, hủy/hoàn cọc, chữ ký + IPN VNPay, phân quyền, tài khoản, thống kê
 cd realtime && npm test           # 3 test: xác thực secret, phân room
 ```
 

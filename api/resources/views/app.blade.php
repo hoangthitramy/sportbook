@@ -2,408 +2,808 @@
 <html lang="vi">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SportBook – Đặt sân thể thao</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>SportBook – Đặt sân thể thao online</title>
+    <meta name="description" content="Tìm sân bóng đá mini, cầu lông, pickleball, tennis còn trống theo thời gian thực. Đặt sân và đặt cọc online trong 30 giây.">
+    <meta name="theme-color" content="#15803d">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SportBook">
+    <meta property="og:title" content="SportBook – Đặt sân thể thao online">
+    <meta property="og:description" content="Xem giờ trống theo thời gian thực, đặt sân và đặt cọc online trong 30 giây.">
+    <meta property="og:image" content="{{ url('/images/og-image.png') }}">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+
     <script>
         window.SPORTBOOK = {
             realtimeUrl: @json(config('services.realtime.public_url')),
             demoPayments: @json((bool) config('booking.demo_payments')),
+            policy: {
+                holdMinutes: @json(config('booking.hold_minutes')),
+                depositRatio: @json(config('booking.deposit_ratio')),
+                freeCancelHours: @json(config('booking.free_cancel_hours')),
+                maxDaysAhead: @json(config('booking.max_days_ahead')),
+            },
+            repoUrl: 'https://github.com/hoangthitramy/sportbook',
         };
     </script>
-    <script src="{{ asset('js/app.js') }}"></script>
+    <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.1/cdn.min.js"></script>
 </head>
-<body x-data="app()" x-init="init()" x-cloak>
+<body x-data="app()" x-init="init()" :class="{ 'menu-open': menuOpen }">
+@include('partials.icons')
 
+{{-- ============================== HEADER ============================== --}}
 <header class="topbar">
-    <div class="wrap topbar-inner">
-        <a href="#/" class="logo"><span class="logo-mark">S</span><span class="logo-text">SportBook</span></a>
-        <nav class="nav">
-            <a href="#/" :class="{ active: route === 'home' || route === 'venue' }">Tìm sân</a>
+    <div class="container topbar-inner">
+        <a href="#/" class="brand" @click="menuOpen = false" aria-label="SportBook – trang chủ">
+            <img src="{{ asset('images/logo-mark.svg') }}" alt="" width="34" height="34">
+            <span>Sport<b>Book</b></span>
+        </a>
+
+        <nav class="nav" :class="{ open: menuOpen }">
+            <a href="#/venues" :class="{ active: ['venues', 'venue'].includes(route) }" @click="menuOpen = false">
+                <svg class="i"><use href="#i-search"/></svg>Tìm sân
+            </a>
             <template x-if="user">
-                <a href="#/bookings" :class="{ active: route === 'bookings' }">Đơn của tôi</a>
+                <a href="#/bookings" :class="{ active: ['bookings', 'booking'].includes(route) }" @click="menuOpen = false">
+                    <svg class="i"><use href="#i-ticket"/></svg>Đơn của tôi
+                </a>
             </template>
             <template x-if="isOwner">
-                <a href="#/owner" :class="{ active: route === 'owner' }">Quản lý sân</a>
+                <a href="#/owner" :class="{ active: route === 'owner' }" @click="menuOpen = false">
+                    <svg class="i"><use href="#i-dashboard"/></svg>Quản lý sân
+                </a>
+            </template>
+            <template x-if="!user">
+                <a href="#/register?role=owner" @click="menuOpen = false">
+                    <svg class="i"><use href="#i-store"/></svg>Dành cho chủ sân
+                </a>
+            </template>
+            <template x-if="!user">
+                <a href="#/login" class="show-sm" @click="menuOpen = false">
+                    <svg class="i"><use href="#i-user"/></svg>Đăng nhập
+                </a>
             </template>
         </nav>
-        <div class="account">
+
+        <div class="topbar-actions">
             <template x-if="user">
-                <div class="account-in">
-                    <span class="who"><span x-text="user.name"></span> <small class="role" x-text="roleLabel(user.role)"></small></span>
-                    <button class="btn ghost sm" @click="logout()">Đăng xuất</button>
+                <div class="user-menu" @click.outside="userMenu = false">
+                    <button class="avatar-btn" @click="userMenu = !userMenu" :aria-expanded="userMenu">
+                        <span class="avatar" x-text="initials(user.name)"></span>
+                        <span class="avatar-name" x-text="user.name"></span>
+                        <svg class="i sm"><use href="#i-chevron-down"/></svg>
+                    </button>
+                    <div class="dropdown" x-show="userMenu" x-transition.origin.top.right x-cloak>
+                        <div class="dropdown-head">
+                            <strong x-text="user.name"></strong>
+                            <small x-text="user.email"></small>
+                            <span class="badge neutral" x-text="roleLabel(user.role)"></span>
+                        </div>
+                        <a href="#/account" @click="userMenu = false"><svg class="i"><use href="#i-user"/></svg>Tài khoản</a>
+                        <a href="#/bookings" @click="userMenu = false"><svg class="i"><use href="#i-ticket"/></svg>Đơn của tôi</a>
+                        <template x-if="isOwner">
+                            <a href="#/owner" @click="userMenu = false"><svg class="i"><use href="#i-dashboard"/></svg>Quản lý sân</a>
+                        </template>
+                        <button @click="logout()"><svg class="i"><use href="#i-logout"/></svg>Đăng xuất</button>
+                    </div>
                 </div>
             </template>
             <template x-if="!user">
-                <a href="#/login" class="btn primary sm">Đăng nhập</a>
+                <div class="auth-links">
+                    <a href="#/login" class="btn btn-ghost btn-sm hide-sm">Đăng nhập</a>
+                    <a href="#/register" class="btn btn-primary btn-sm">Đăng ký</a>
+                </div>
             </template>
+            <button class="menu-btn" @click="menuOpen = !menuOpen" aria-label="Mở menu">
+                <svg class="i"><use :href="menuOpen ? '#i-x' : '#i-menu'"/></svg>
+            </button>
         </div>
     </div>
 </header>
 
-<main class="wrap">
+<main id="main" x-cloak>
 
-    {{-- ============ TRANG CHỦ: TÌM SÂN ============ --}}
-    <section x-show="route === 'home'">
-        <div class="hero">
-            <h1>Đặt sân trong 30 giây</h1>
-            <p>Xem giờ trống theo thời gian thực, đặt cọc online, không cần gọi điện hỏi từng sân.</p>
+{{-- ============================== TRANG CHỦ ============================== --}}
+<section x-show="route === 'home'" class="page-home">
+    <div class="hero">
+        <div class="container hero-inner">
+            <div class="hero-copy">
+                <span class="eyebrow"><span class="pulse-dot"></span>Lịch sân cập nhật theo thời gian thực</span>
+                <h1>Đặt sân thể thao<br><span class="text-brand">trong 30 giây</span></h1>
+                <p class="lead">Xem giờ trống của sân bóng đá mini, cầu lông, pickleball, tennis quanh bạn. Chọn giờ, đặt cọc online, không cần gọi điện hỏi từng sân.</p>
+
+                <form class="hero-search" @submit.prevent="goSearch()">
+                    <label class="field-icon">
+                        <svg class="i"><use href="#i-search"/></svg>
+                        <input type="search" placeholder="Tên sân, ví dụ: Mỹ Đình" x-model="filters.q" aria-label="Tên sân">
+                    </label>
+                    <label class="field-icon">
+                        <svg class="i"><use href="#i-pin"/></svg>
+                        <select x-model="filters.district" aria-label="Khu vực">
+                            <option value="">Tất cả khu vực</option>
+                            <template x-for="d in districts" :key="d"><option :value="d" x-text="d"></option></template>
+                        </select>
+                    </label>
+                    <button class="btn btn-primary btn-lg">Tìm sân</button>
+                </form>
+
+                <ul class="hero-stats" x-show="allVenues.length">
+                    <li><strong x-text="allVenues.length"></strong><span>cụm sân</span></li>
+                    <li><strong x-text="totalCourts"></strong><span>sân con</span></li>
+                    <li><strong x-text="districts.length"></strong><span>quận</span></li>
+                    <li><strong x-text="sportsAvailable.length"></strong><span>môn thể thao</span></li>
+                </ul>
+            </div>
+
+            <div class="hero-visual" aria-hidden="true">
+                <div class="mock-card">
+                    <div class="mock-head">
+                        <div class="mock-art" x-html="courtArt('football_5', 1)"></div>
+                        <div>
+                            <strong>Sân bóng Hoàng Mai Arena</strong>
+                            <small>Sân 1 · Bóng đá 5 người</small>
+                        </div>
+                    </div>
+                    <div class="mock-days">
+                        <span>T2<b>8</b></span><span class="on">T3<b>9</b></span><span>T4<b>10</b></span><span>T5<b>11</b></span><span>T6<b>12</b></span>
+                    </div>
+                    <div class="mock-slots">
+                        <span class="busy">16:00</span><span>16:30</span><span class="busy">17:00</span><span class="busy">17:30</span>
+                        <span class="sel">18:00</span><span class="sel">18:30</span><span class="sel">19:00</span><span>19:30</span>
+                        <span>20:00</span><span class="busy">20:30</span><span>21:00</span><span>21:30</span>
+                    </div>
+                    <div class="mock-total">
+                        <span>18:00 – 19:30</span>
+                        <strong>675.000đ</strong>
+                    </div>
+                </div>
+                <div class="mock-toast">
+                    <svg class="i"><use href="#i-check-circle"/></svg>
+                    <div><strong>Đã giữ chỗ!</strong><small>Đặt cọc trong 10 phút</small></div>
+                </div>
+            </div>
         </div>
+    </div>
 
-        <form class="filters card" @submit.prevent="loadVenues()">
-            <input type="search" placeholder="Tên sân…" x-model="filters.q">
-            <select x-model="filters.sport_type" @change="loadVenues()">
-                <option value="">Tất cả môn</option>
-                <template x-for="(label, key) in SPORTS" :key="key">
-                    <option :value="key" x-text="label"></option>
-                </template>
-            </select>
-            <select x-model="filters.district" @change="loadVenues()">
-                <option value="">Tất cả quận</option>
-                <template x-for="d in districts" :key="d">
-                    <option :value="d" x-text="d"></option>
-                </template>
-            </select>
-            <button class="btn primary">Tìm</button>
-        </form>
-
-        <p class="muted" x-show="!loading.venues && venues.length === 0">Không tìm thấy sân phù hợp.</p>
-
-        <div class="venue-grid">
-            <template x-for="v in venues" :key="v.id">
-                <a class="venue-card card" :href="'#/venue/' + v.id">
-                    <div class="venue-banner" :style="bannerStyle(v)">
-                        <span x-text="sportIcon(v.courts?.[0]?.sport_type)"></span>
-                    </div>
-                    <div class="venue-body">
-                        <h3 x-text="v.name"></h3>
-                        <p class="muted small" x-text="v.address + ', ' + v.district"></p>
-                        <div class="chips">
-                            <template x-for="s in uniqueSports(v.courts)" :key="s">
-                                <span class="chip" x-text="SPORTS[s]"></span>
-                            </template>
-                        </div>
-                        <div class="venue-foot">
-                            <span class="small muted" x-text="(v.courts?.length || 0) + ' sân · ' + v.open_time + '–' + v.close_time"></span>
-                            <strong x-show="v.min_price_per_hour" x-text="'từ ' + k(v.min_price_per_hour) + '/h'"></strong>
-                        </div>
-                    </div>
+    <div class="container section">
+        <div class="section-head">
+            <h2>Chọn môn bạn chơi</h2>
+        </div>
+        <div class="sport-grid">
+            <template x-for="s in sportCards" :key="s.key">
+                <a class="sport-card" :href="'#/venues?sport=' + s.key" :class="'sport-' + s.key">
+                    <span class="sport-icon"><svg class="i"><use :href="'#i-' + sportIcon(s.key)"/></svg></span>
+                    <strong x-text="s.label"></strong>
+                    <small x-text="s.count ? s.count + ' cụm sân' : 'Sắp có'"></small>
                 </a>
             </template>
         </div>
-    </section>
+    </div>
 
-    {{-- ============ CHI TIẾT SÂN + LỊCH ============ --}}
-    <section x-show="route === 'venue'">
-        <template x-if="venue">
+    <div class="container section">
+        <div class="section-head">
+            <h2>Sân nổi bật</h2>
+            <a href="#/venues" class="link-more">Xem tất cả <svg class="i sm"><use href="#i-arrow-right"/></svg></a>
+        </div>
+        <div class="venue-grid">
+            <template x-for="n in (loading.venues && !allVenues.length ? 3 : 0)" :key="'sk' + n"><div class="venue-card skeleton"></div></template>
+            <template x-for="v in allVenues.slice(0, 6)" :key="v.id">
+                @include('partials.venue-card')
+            </template>
+        </div>
+    </div>
+
+    <div class="container section">
+        <div class="section-head center">
+            <h2>Đặt sân chỉ với 3 bước</h2>
+            <p class="muted">Không cần gọi điện, không lo trùng lịch.</p>
+        </div>
+        <div class="steps">
+            <div class="step">
+                <span class="step-no">1</span>
+                <span class="step-icon"><svg class="i"><use href="#i-calendar"/></svg></span>
+                <h3>Chọn sân và giờ</h3>
+                <p>Lịch trống chia theo từng 30 phút, giá giờ vàng hiển thị rõ ràng. Giờ nào vừa có người đặt sẽ cập nhật ngay.</p>
+            </div>
+            <div class="step">
+                <span class="step-no">2</span>
+                <span class="step-icon"><svg class="i"><use href="#i-wallet"/></svg></span>
+                <h3>Giữ chỗ và đặt cọc</h3>
+                <p>Hệ thống giữ chỗ cho bạn <b x-text="policy.holdMinutes + ' phút'"></b>. Đặt cọc <b x-text="Math.round(policy.depositRatio * 100) + '%'"></b> qua VNPay là sân thuộc về bạn.</p>
+            </div>
+            <div class="step">
+                <span class="step-no">3</span>
+                <span class="step-icon"><svg class="i"><use href="#i-football"/></svg></span>
+                <h3>Đến sân và chơi</h3>
+                <p>Trả phần còn lại tại sân. Bận đột xuất? Hủy trước <b x-text="policy.freeCancelHours + ' giờ'"></b> được hoàn lại toàn bộ tiền cọc.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="container section">
+        <div class="owner-cta">
             <div>
-                <a href="#/" class="back">← Danh sách sân</a>
-                <div class="venue-head">
-                    <div>
-                        <h1 x-text="venue.name"></h1>
-                        <p class="muted" x-text="venue.address + ', ' + venue.district + ', ' + venue.city"></p>
+                <span class="eyebrow light"><svg class="i sm"><use href="#i-store"/></svg>Dành cho chủ sân</span>
+                <h2>Quản lý sân không cần sổ tay</h2>
+                <ul class="check-list">
+                    <li><svg class="i"><use href="#i-check"/></svg>Không còn trùng lịch, khách tự đặt và đặt cọc online</li>
+                    <li><svg class="i"><use href="#i-check"/></svg>Cài giá giờ vàng, giá cuối tuần cho từng sân</li>
+                    <li><svg class="i"><use href="#i-check"/></svg>Theo dõi doanh thu và tỷ lệ lấp đầy mỗi ngày</li>
+                </ul>
+                <a href="#/register?role=owner" class="btn btn-white btn-lg">Đăng ký chủ sân miễn phí</a>
+            </div>
+            <div class="owner-cta-art" aria-hidden="true">
+                <div class="mini-stat"><small>Doanh thu tháng</small><strong>86.400.000đ</strong><span class="up">+12%</span></div>
+                <div class="mini-bars"><i style="height:40%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:95%"></i><i style="height:75%"></i></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ============================== DANH SÁCH SÂN ============================== --}}
+<section x-show="route === 'venues'" class="container page">
+    <div class="page-head">
+        <h1>Tìm sân</h1>
+        <p class="muted" x-text="loading.venues ? 'Đang tải…' : venues.length + ' cụm sân phù hợp'"></p>
+    </div>
+
+    <form class="filter-bar" @submit.prevent="applyFilters()">
+        <label class="field-icon grow">
+            <svg class="i"><use href="#i-search"/></svg>
+            <input type="search" placeholder="Tên sân…" x-model="filters.q" @input.debounce.400ms="applyFilters()">
+        </label>
+        <label class="field-icon">
+            <svg class="i"><use href="#i-pin"/></svg>
+            <select x-model="filters.district" @change="applyFilters()">
+                <option value="">Tất cả khu vực</option>
+                <template x-for="d in districts" :key="d"><option :value="d" x-text="d"></option></template>
+            </select>
+        </label>
+    </form>
+    <div class="chip-row">
+        <button class="chip-toggle" :class="{ on: !filters.sport_type }" @click="filters.sport_type = ''; applyFilters()">Tất cả</button>
+        <template x-for="(label, key) in SPORTS" :key="key">
+            <button class="chip-toggle" :class="{ on: filters.sport_type === key }" @click="filters.sport_type = key; applyFilters()">
+                <svg class="i sm"><use :href="'#i-' + sportIcon(key)"/></svg><span x-text="label"></span>
+            </button>
+        </template>
+    </div>
+
+    <div class="venue-grid">
+        <template x-for="n in (loading.venues && !venues.length ? 6 : 0)" :key="'sk' + n"><div class="venue-card skeleton"></div></template>
+        <template x-for="v in venues" :key="v.id">
+            @include('partials.venue-card')
+        </template>
+    </div>
+
+    <div class="empty" x-show="!loading.venues && !venues.length">
+        <span class="empty-icon"><svg class="i"><use href="#i-search"/></svg></span>
+        <h3>Không tìm thấy sân phù hợp</h3>
+        <p class="muted">Thử bỏ bớt bộ lọc hoặc tìm theo tên khác.</p>
+        <button class="btn btn-ghost" @click="resetFilters()">Xóa bộ lọc</button>
+    </div>
+</section>
+
+{{-- ============================== CHI TIẾT SÂN ============================== --}}
+<section x-show="route === 'venue'" class="container page">
+    <template x-if="!venue">
+        <div class="skeleton venue-hero-skel"></div>
+    </template>
+    <template x-if="venue">
+        <div>
+            <nav class="breadcrumb">
+                <a href="#/">Trang chủ</a><svg class="i sm"><use href="#i-chevron-right"/></svg>
+                <a href="#/venues">Tìm sân</a><svg class="i sm"><use href="#i-chevron-right"/></svg>
+                <span x-text="venue.name"></span>
+            </nav>
+
+            <div class="venue-hero">
+                <div class="venue-hero-art" x-html="courtArt(venue.courts[0]?.sport_type, venue.id)"></div>
+                <div class="venue-hero-info">
+                    <div class="chips">
+                        <template x-for="s in uniqueSports(venue.courts)" :key="s">
+                            <span class="chip"><svg class="i sm"><use :href="'#i-' + sportIcon(s)"/></svg><span x-text="SPORTS[s]"></span></span>
+                        </template>
                     </div>
-                    <div class="live" :class="{ on: realtimeOn }">
-                        <span class="dot"></span><span x-text="realtimeOn ? 'Cập nhật trực tiếp' : 'Ngoại tuyến'"></span>
-                    </div>
+                    <h1 x-text="venue.name"></h1>
+                    <ul class="meta-list">
+                        <li><svg class="i"><use href="#i-pin"/></svg><span x-text="venue.address + ', ' + venue.district + ', ' + venue.city"></span></li>
+                        <li><svg class="i"><use href="#i-clock"/></svg><span x-text="'Mở cửa ' + venue.open_time + ' – ' + venue.close_time + ' hằng ngày'"></span></li>
+                        <li x-show="venue.phone"><svg class="i"><use href="#i-phone"/></svg><a :href="'tel:' + (venue.phone || '').replace(/\s/g, '')" x-text="venue.phone"></a></li>
+                    </ul>
                 </div>
+            </div>
 
-                <div class="tabs">
-                    <template x-for="c in venue.courts" :key="c.id">
-                        <button class="tab" :class="{ active: courtId === c.id }" @click="selectCourt(c.id)">
-                            <span x-text="c.name"></span>
-                            <small x-text="SPORTS[c.sport_type]"></small>
-                        </button>
-                    </template>
-                </div>
-
-                <div class="days">
-                    <template x-for="d in days" :key="d.value">
-                        <button class="day" :class="{ active: date === d.value, weekend: d.weekend }" @click="selectDate(d.value)">
-                            <small x-text="d.dow"></small>
-                            <strong x-text="d.day"></strong>
-                        </button>
-                    </template>
-                </div>
-
-                <div class="booking-layout">
-                    <div>
-                        <div class="legend small muted">
-                            <span><i class="sw free"></i>Còn trống</span>
-                            <span><i class="sw sel"></i>Đang chọn</span>
-                            <span><i class="sw busy"></i>Đã đặt / đã qua</span>
+            <div class="venue-layout">
+                <div class="venue-main">
+                    <div class="card">
+                        <div class="card-head">
+                            <h2>Lịch sân</h2>
+                            <span class="live" :class="{ on: realtimeOn }" :title="realtimeOn ? 'Lịch tự cập nhật khi có người đặt' : 'Không kết nối được máy chủ realtime'">
+                                <span class="live-dot"></span><span x-text="realtimeOn ? 'Trực tiếp' : 'Ngoại tuyến'"></span>
+                            </span>
                         </div>
-                        <p class="small muted">Bấm ô <b>bắt đầu</b>, rồi bấm ô <b>kết thúc</b>. Tối thiểu 1 giờ, tối đa 4 giờ.</p>
-                        <div class="slots">
+
+                        <div class="court-tabs" role="tablist">
+                            <template x-for="c in venue.courts" :key="c.id">
+                                <button role="tab" class="court-tab" :class="{ active: courtId === c.id }" @click="selectCourt(c.id)">
+                                    <strong x-text="c.name"></strong>
+                                    <small x-text="SPORTS[c.sport_type] + ' · từ ' + k(c.base_price_per_hour)"></small>
+                                </button>
+                            </template>
+                        </div>
+
+                        <div class="day-strip">
+                            <button class="day-nav" @click="scrollDays(-1)" aria-label="Ngày trước"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+                            <div class="days" x-ref="days">
+                                <template x-for="d in days" :key="d.value">
+                                    <button class="day" :class="{ active: date === d.value, weekend: d.weekend }" @click="selectDate(d.value)">
+                                        <small x-text="d.dow"></small>
+                                        <strong x-text="d.day"></strong>
+                                        <small x-text="d.month"></small>
+                                    </button>
+                                </template>
+                            </div>
+                            <button class="day-nav" @click="scrollDays(1)" aria-label="Ngày sau"><svg class="i"><use href="#i-chevron-right"/></svg></button>
+                        </div>
+
+                        <div class="legend">
+                            <span><i class="sw sw-free"></i>Còn trống</span>
+                            <span><i class="sw sw-peak"></i>Giờ vàng</span>
+                            <span><i class="sw sw-sel"></i>Bạn chọn</span>
+                            <span><i class="sw sw-busy"></i>Đã đặt</span>
+                        </div>
+
+                        <div class="slots" :class="{ loading: loading.slots }">
                             <template x-for="(s, i) in slots" :key="s.start">
                                 <button class="slot"
-                                        :class="{ busy: !s.available, sel: inSelection(i), peak: s.available && s.price_per_hour > basePrice, flash: flashed.includes(s.start) }"
+                                        :class="{ busy: s.booked, past: s.past && !s.booked, sel: inSelection(i), peak: s.available && s.price_per_hour > basePrice, flash: flashed.includes(s.start) }"
                                         :disabled="!s.available"
+                                        :title="s.available ? s.start + '–' + s.end + ' · ' + money(s.price_per_hour) + '/giờ' : (s.booked ? 'Đã có người đặt' : 'Đã qua giờ')"
                                         @click="pick(i)">
                                     <strong x-text="s.start"></strong>
-                                    <small x-text="s.available ? k(s.price_per_hour) : (s.booked ? 'Đã đặt' : 'Đã qua')"></small>
+                                    <small x-text="s.available ? k(s.price_per_hour) : (s.booked ? 'Đã đặt' : '—')"></small>
                                 </button>
+                            </template>
+                        </div>
+                        <p class="hint-line"><svg class="i sm"><use href="#i-info"/></svg>Bấm ô <b>bắt đầu</b> rồi ô <b>kết thúc</b>. Mỗi lần đặt từ 1 đến 4 giờ.</p>
+                    </div>
+
+                    <div class="card" x-show="venue.description || venue.amenities.length">
+                        <h2>Giới thiệu</h2>
+                        <p class="prose" x-text="venue.description"></p>
+                        <div class="amenities" x-show="venue.amenities.length">
+                            <template x-for="a in venue.amenities" :key="a">
+                                <span class="amenity"><svg class="i"><use :href="'#i-' + (AMENITIES[a]?.icon || 'check')"/></svg><span x-text="AMENITIES[a]?.label || a"></span></span>
                             </template>
                         </div>
                     </div>
 
-                    <aside class="summary card">
-                        <h3>Đặt sân</h3>
+                    <div class="card">
+                        <h2>Bảng giá</h2>
+                        <div class="table-wrap">
+                            <table class="table">
+                                <thead><tr><th>Sân</th><th>Giá thường</th><th>Ngày thường</th><th>Cuối tuần</th></tr></thead>
+                                <tbody>
+                                <template x-for="c in venue.courts" :key="c.id">
+                                    <tr>
+                                        <td><strong x-text="c.name"></strong><br><small class="muted" x-text="SPORTS[c.sport_type]"></small></td>
+                                        <td x-text="money(c.base_price_per_hour) + '/h'"></td>
+                                        <td x-html="ruleText(c, 'weekday')"></td>
+                                        <td x-html="ruleText(c, 'weekend')"></td>
+                                    </tr>
+                                </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h2>Chính sách đặt sân</h2>
+                        <ul class="policy-list">
+                            <li><span class="policy-icon"><svg class="i"><use href="#i-clock"/></svg></span><div><strong x-text="'Giữ chỗ ' + policy.holdMinutes + ' phút'"></strong><p>Sau khi bấm đặt, giờ bạn chọn được giữ riêng cho bạn trong lúc thanh toán cọc.</p></div></li>
+                            <li><span class="policy-icon"><svg class="i"><use href="#i-wallet"/></svg></span><div><strong x-text="'Đặt cọc ' + Math.round(policy.depositRatio * 100) + '%'"></strong><p>Thanh toán qua VNPay. Phần còn lại trả trực tiếp tại sân.</p></div></li>
+                            <li><span class="policy-icon"><svg class="i"><use href="#i-shield"/></svg></span><div><strong x-text="'Hủy trước ' + policy.freeCancelHours + ' giờ: hoàn 100% cọc'"></strong><p>Hủy sát giờ hơn sẽ không được hoàn cọc để đảm bảo quyền lợi cho chủ sân.</p></div></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <aside class="venue-aside">
+                    <div class="card summary">
+                        <h3>Thông tin đặt sân</h3>
                         <template x-if="!selection">
-                            <p class="muted">Chọn khung giờ trên lịch.</p>
+                            <div class="summary-empty">
+                                <svg class="i"><use href="#i-calendar"/></svg>
+                                <p>Chọn khung giờ trên lịch để xem giá.</p>
+                            </div>
                         </template>
                         <template x-if="selection">
                             <div>
                                 <dl class="kv">
-                                    <dt>Sân</dt><dd x-text="currentCourt?.name"></dd>
-                                    <dt>Ngày</dt><dd x-text="fmtDate(date)"></dd>
-                                    <dt>Giờ</dt><dd x-text="selection.start + ' – ' + selection.end"></dd>
+                                    <dt>Sân</dt><dd x-text="currentCourt?.name + ' · ' + SPORTS[currentCourt?.sport_type]"></dd>
+                                    <dt>Ngày</dt><dd x-text="fmtDateLong(date)"></dd>
+                                    <dt>Giờ</dt><dd><strong x-text="selection.start + ' – ' + selection.end"></strong></dd>
                                     <dt>Thời lượng</dt><dd x-text="duration(selection.minutes)"></dd>
-                                    <dt>Tổng tiền</dt><dd><strong x-text="money(selection.price)"></strong></dd>
-                                    <dt>Đặt cọc 30%</dt><dd x-text="money(depositOf(selection.price))"></dd>
                                 </dl>
-                                <p class="hint" x-show="selection.minutes < 60">Chọn thêm ô kết thúc (tối thiểu 1 giờ).</p>
-                                <button class="btn primary block" :disabled="selection.minutes < 60 || busy" @click="book()">
-                                    <span x-text="user ? 'Giữ chỗ & đặt cọc' : 'Đăng nhập để đặt'"></span>
+                                <div class="price-box">
+                                    <div><span>Tổng tiền</span><strong x-text="money(selection.price)"></strong></div>
+                                    <div class="deposit"><span x-text="'Đặt cọc ' + Math.round(policy.depositRatio * 100) + '%'"></span><strong x-text="money(depositOf(selection.price))"></strong></div>
+                                </div>
+                                <p class="warn-line" x-show="selection?.minutes < 60"><svg class="i sm"><use href="#i-alert"/></svg>Chọn thêm ô kết thúc (tối thiểu 1 giờ).</p>
+                                <textarea x-show="user" rows="2" placeholder="Ghi chú cho chủ sân (không bắt buộc)" x-model="note" maxlength="500"></textarea>
+                                <button class="btn btn-primary btn-block btn-lg" :disabled="!selection || selection.minutes < 60 || busy" @click="book()">
+                                    <span x-show="!busy" x-text="user ? 'Giữ chỗ ngay' : 'Đăng nhập để đặt sân'"></span>
+                                    <span x-show="busy" class="spinner"></span>
                                 </button>
-                                <textarea x-show="user" rows="2" placeholder="Ghi chú cho chủ sân (không bắt buộc)" x-model="note"></textarea>
+                                <button class="btn btn-link btn-block" @click="clearSelection()">Chọn lại</button>
                             </div>
                         </template>
-                    </aside>
-                </div>
-            </div>
-        </template>
-    </section>
-
-    {{-- ============ ĐƠN CỦA TÔI ============ --}}
-    <section x-show="route === 'bookings'">
-        <h1>Đơn đặt sân của tôi</h1>
-        <p class="muted" x-show="!loading.bookings && myBookings.length === 0">Bạn chưa có đơn nào. <a href="#/">Tìm sân ngay →</a></p>
-        <div class="booking-list">
-            <template x-for="b in myBookings" :key="b.id">
-                <div class="booking card" :id="'b' + b.id">
-                    <div class="booking-main">
-                        <div class="booking-title">
-                            <strong x-text="b.venue?.name"></strong>
-                            <span class="badge" :class="STATUS[b.status][1]" x-text="STATUS[b.status][0]"></span>
-                        </div>
-                        <p class="small muted" x-text="b.court?.name + ' · ' + SPORTS[b.court?.sport_type] + ' · Mã ' + b.code"></p>
-                        <p x-text="fmtRange(b.starts_at, b.ends_at)"></p>
-                        <p class="small">
-                            Tổng <b x-text="money(b.total_price)"></b> · Cọc <b x-text="money(b.deposit_amount)"></b>
-                            <template x-if="b.status === 'cancelled'">
-                                <span> · Hoàn <b x-text="money(b.refund_amount)"></b></span>
-                            </template>
-                        </p>
-                        <template x-if="b.status === 'pending'">
-                            <p class="countdown">Giữ chỗ còn <b x-text="countdown(b.expires_at)"></b> — hết giờ chưa đặt cọc sẽ tự hủy.</p>
-                        </template>
                     </div>
-                    <div class="booking-actions">
-                        <template x-if="b.status === 'pending' && remaining(b.expires_at) > 0">
-                            <div class="stack">
-                                <button class="btn primary sm" @click="payVnpay(b)" :disabled="busy">Đặt cọc qua VNPay</button>
-                                <button class="btn ghost sm" x-show="SPORTBOOK.demoPayments" @click="demoPay(b)" :disabled="busy">Thanh toán thử (demo)</button>
-                            </div>
-                        </template>
-                        <template x-if="canCancel(b)">
-                            <button class="btn danger-ghost sm" @click="cancel(b)" :disabled="busy">Hủy đơn</button>
-                        </template>
-                    </div>
-                </div>
-            </template>
-        </div>
-    </section>
-
-    {{-- ============ QUẢN LÝ (CHỦ SÂN) ============ --}}
-    <section x-show="route === 'owner'">
-        <h1>Quản lý sân</h1>
-
-        <div class="card pad">
-            <div class="row-between">
-                <h3>Thống kê</h3>
-                <form class="inline" @submit.prevent="loadStats()">
-                    <input type="date" x-model="statsRange.from">
-                    <span>→</span>
-                    <input type="date" x-model="statsRange.to">
-                    <button class="btn ghost sm">Xem</button>
-                </form>
+                </aside>
             </div>
-            <template x-if="stats">
+
+            {{-- Thanh đặt sân cố định ở đáy màn hình điện thoại --}}
+            <div class="mobile-bar" x-show="selection" x-transition.opacity>
                 <div>
-                    <div class="stat-grid">
-                        <div class="stat"><small>Doanh thu</small><strong x-text="money(stats.revenue)"></strong></div>
-                        <div class="stat"><small>Tiền cọc đã thu</small><strong x-text="money(stats.deposits_collected)"></strong></div>
-                        <div class="stat"><small>Tỷ lệ lấp đầy</small><strong x-text="(stats.occupancy_rate * 100).toFixed(1) + '%'"></strong></div>
-                        <div class="stat"><small>Đơn xác nhận / hoàn thành</small><strong x-text="stats.bookings_by_status.confirmed + stats.bookings_by_status.completed"></strong></div>
+                    <strong x-text="selection ? selection.start + ' – ' + selection.end : ''"></strong>
+                    <small x-text="selection ? money(selection.price) : ''"></small>
+                </div>
+                <button class="btn btn-primary" :disabled="!selection || selection.minutes < 60 || busy" @click="book()" x-text="user ? 'Giữ chỗ ngay' : 'Đăng nhập'"></button>
+            </div>
+        </div>
+    </template>
+</section>
+
+{{-- ============================== CHI TIẾT ĐƠN / THANH TOÁN ============================== --}}
+<section x-show="route === 'booking'" class="container page narrow">
+    <template x-if="!booking">
+        <div class="skeleton ticket-skel"></div>
+    </template>
+    <template x-if="booking">
+        <div>
+            <a href="#/bookings" class="back-link"><svg class="i sm"><use href="#i-chevron-left"/></svg>Đơn của tôi</a>
+
+            <div class="status-banner" :class="'st-' + booking.status">
+                <svg class="i"><use :href="'#i-' + statusIcon(booking.status)"/></svg>
+                <div>
+                    <strong x-text="statusTitle(booking)"></strong>
+                    <p x-text="statusText(booking)"></p>
+                </div>
+                <template x-if="booking.status === 'pending' && remaining(booking.expires_at) > 0">
+                    <div class="big-countdown" x-text="countdown(booking.expires_at)"></div>
+                </template>
+            </div>
+
+            <div class="booking-detail">
+                <div class="ticket">
+                    <div class="ticket-top">
+                        <div class="ticket-art" x-html="courtArt(booking.court?.sport_type, booking.venue?.id)"></div>
+                        <div>
+                            <small>Mã đặt sân</small>
+                            <div class="code-line">
+                                <strong class="code" x-text="booking.code"></strong>
+                                <button class="icon-btn" @click="copy(booking.code)" title="Sao chép mã"><svg class="i sm"><use href="#i-copy"/></svg></button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="status-row small">
-                        <template x-for="(n, s) in stats.bookings_by_status" :key="s">
-                            <span><span class="badge" :class="STATUS[s][1]" x-text="STATUS[s][0]"></span> <b x-text="n"></b></span>
+                    <div class="ticket-body">
+                        <h2 x-text="booking.venue?.name"></h2>
+                        <p class="muted" x-text="booking.venue?.address"></p>
+                        <div class="ticket-grid">
+                            <div><small>Sân</small><strong x-text="booking.court?.name"></strong><span x-text="SPORTS[booking.court?.sport_type]"></span></div>
+                            <div><small>Ngày</small><strong x-text="fmtDay(booking.starts_at)"></strong><span x-text="fmtWeekday(booking.starts_at)"></span></div>
+                            <div><small>Giờ</small><strong x-text="fmtTime(booking.starts_at) + ' – ' + fmtTime(booking.ends_at)"></strong><span x-text="duration(minutesBetween(booking.starts_at, booking.ends_at))"></span></div>
+                        </div>
+                        <template x-if="booking.note">
+                            <p class="note"><svg class="i sm"><use href="#i-edit"/></svg><span x-text="booking.note"></span></p>
                         </template>
                     </div>
-                    <template x-if="stats.top_courts.length">
-                        <table class="table">
-                            <thead><tr><th>Sân đông khách</th><th>Số đơn</th><th>Doanh thu</th></tr></thead>
-                            <tbody>
-                            <template x-for="c in stats.top_courts" :key="c.court_id">
-                                <tr><td x-text="courtLabel(c.court_id)"></td><td x-text="c.bookings"></td><td x-text="money(c.revenue)"></td></tr>
+                    <div class="ticket-cut"></div>
+                    <div class="ticket-foot">
+                        <div class="kv-row"><span>Tổng tiền sân</span><span x-text="money(booking.total_price)"></span></div>
+                        <div class="kv-row"><span>Tiền cọc</span><span x-text="money(booking.deposit_amount) + (booking.paid_at ? ' · đã trả' : '')"></span></div>
+                        <div class="kv-row total" x-show="['confirmed', 'completed'].includes(booking.status)"><span>Trả tại sân</span><strong x-text="money(booking.total_price - booking.deposit_amount)"></strong></div>
+                        <div class="kv-row total" x-show="booking.status === 'cancelled'"><span>Hoàn lại</span><strong x-text="money(booking.refund_amount)"></strong></div>
+                    </div>
+                </div>
+
+                <div class="booking-side">
+                    <template x-if="booking.status === 'pending' && remaining(booking.expires_at) > 0">
+                        <div class="card pay-card">
+                            <h3>Thanh toán tiền cọc</h3>
+                            <div class="pay-amount"><span>Số tiền</span><strong x-text="money(booking.deposit_amount)"></strong></div>
+                            <div class="pay-methods">
+                                <label class="pay-method" :class="{ on: payMethod === 'vnpay' }">
+                                    <input type="radio" value="vnpay" x-model="payMethod">
+                                    <span class="vnpay-logo">VN<b>PAY</b></span>
+                                    <span><strong>VNPay</strong><small>Thẻ ATM, QR ngân hàng, Visa/Master</small></span>
+                                </label>
+                                <template x-if="SPORTBOOK.demoPayments">
+                                    <label class="pay-method" :class="{ on: payMethod === 'demo' }">
+                                        <input type="radio" value="demo" x-model="payMethod">
+                                        <span class="demo-logo"><svg class="i"><use href="#i-zap"/></svg></span>
+                                        <span><strong>Thanh toán thử</strong><small>Chế độ demo, không trừ tiền thật</small></span>
+                                    </label>
+                                </template>
+                            </div>
+                            <button class="btn btn-primary btn-block btn-lg" @click="pay()" :disabled="busy">
+                                <svg class="i" x-show="!busy"><use href="#i-lock"/></svg>
+                                <span x-show="!busy" x-text="'Thanh toán ' + money(booking.deposit_amount)"></span>
+                                <span x-show="busy" class="spinner"></span>
+                            </button>
+                            <p class="secure-note"><svg class="i sm"><use href="#i-shield"/></svg>Giao dịch được mã hóa và xác thực chữ ký</p>
+                        </div>
+                    </template>
+
+                    <div class="card">
+                        <h3>Tiến trình</h3>
+                        <ol class="timeline">
+                            <template x-for="step in timeline(booking)" :key="step.label">
+                                <li :class="step.state">
+                                    <span class="tl-dot"><svg class="i sm" x-show="step.state === 'done'"><use href="#i-check"/></svg></span>
+                                    <div><strong x-text="step.label"></strong><small x-text="step.time"></small></div>
+                                </li>
                             </template>
-                            </tbody>
-                        </table>
+                        </ol>
+                    </div>
+
+                    <div class="side-actions">
+                        <a class="btn btn-ghost btn-block" :href="'#/venue/' + booking.venue?.id"><svg class="i"><use href="#i-calendar"/></svg>Đặt thêm tại sân này</a>
+                        <template x-if="canCancel(booking)">
+                            <button class="btn btn-danger-ghost btn-block" @click="cancel(booking)" :disabled="busy"><svg class="i"><use href="#i-x-circle"/></svg>Hủy đơn</button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+</section>
+
+{{-- ============================== ĐƠN CỦA TÔI ============================== --}}
+<section x-show="route === 'bookings'" class="container page narrow">
+    <div class="page-head">
+        <h1>Đơn của tôi</h1>
+    </div>
+    <div class="seg">
+        <template x-for="t in bookingTabs" :key="t.key">
+            <button :class="{ on: bookingTab === t.key }" @click="bookingTab = t.key">
+                <span x-text="t.label"></span><span class="count" x-text="bookingsByTab(t.key).length"></span>
+            </button>
+        </template>
+    </div>
+
+    <div class="booking-list">
+        <template x-for="n in (loading.bookings && !myBookings.length ? 3 : 0)" :key="'sk' + n"><div class="booking-row skeleton"></div></template>
+        <template x-for="b in bookingsByTab(bookingTab)" :key="b.id">
+            <a class="booking-row" :href="'#/booking/' + b.id">
+                <div class="date-tile" :class="{ dim: !['pending', 'confirmed'].includes(b.status) }">
+                    <small x-text="fmtWeekday(b.starts_at, true)"></small>
+                    <strong x-text="new Date(b.starts_at).getDate()"></strong>
+                    <small x-text="'Th ' + (new Date(b.starts_at).getMonth() + 1)"></small>
+                </div>
+                <div class="booking-row-main">
+                    <div class="row-title">
+                        <strong x-text="b.venue?.name"></strong>
+                        <span class="badge" :class="STATUS[b.status].tone" x-text="STATUS[b.status].label"></span>
+                    </div>
+                    <p class="muted">
+                        <span x-text="fmtTime(b.starts_at) + ' – ' + fmtTime(b.ends_at)"></span> ·
+                        <span x-text="b.court?.name + ' · ' + SPORTS[b.court?.sport_type]"></span>
+                    </p>
+                    <template x-if="b.status === 'pending' && remaining(b.expires_at) > 0">
+                        <p class="countdown-inline"><svg class="i sm"><use href="#i-clock"/></svg>Còn <b x-text="countdown(b.expires_at)"></b> để đặt cọc</p>
                     </template>
                 </div>
-            </template>
-        </div>
-
-        <div class="card pad">
-            <div class="row-between">
-                <h3>Lịch đặt trong ngày</h3>
-                <input type="date" x-model="ownerDate" @change="loadOwnerBookings()">
-            </div>
-            <p class="muted" x-show="ownerBookings.length === 0">Không có đơn nào trong ngày này.</p>
-            <table class="table" x-show="ownerBookings.length">
-                <thead><tr><th>Giờ</th><th>Sân</th><th>Khách</th><th>Trạng thái</th><th>Tổng</th></tr></thead>
-                <tbody>
-                <template x-for="b in ownerBookings" :key="b.id">
-                    <tr>
-                        <td x-text="fmtTime(b.starts_at) + '–' + fmtTime(b.ends_at)"></td>
-                        <td x-text="b.venue?.name + ' · ' + b.court?.name"></td>
-                        <td x-text="(b.customer?.name || '') + (b.customer?.phone ? ' · ' + b.customer.phone : '')"></td>
-                        <td><span class="badge" :class="STATUS[b.status][1]" x-text="STATUS[b.status][0]"></span></td>
-                        <td x-text="money(b.total_price)"></td>
-                    </tr>
-                </template>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="card pad">
-            <h3>Cụm sân của tôi</h3>
-            <template x-for="v in ownerVenues" :key="v.id">
-                <div class="owner-venue">
-                    <div class="row-between">
-                        <div>
-                            <strong x-text="v.name"></strong>
-                            <p class="small muted" x-text="v.address + ', ' + v.district + ' · ' + v.open_time + '–' + v.close_time"></p>
-                        </div>
-                        <a class="btn ghost sm" :href="'#/venue/' + v.id">Xem lịch</a>
-                    </div>
-                    <table class="table">
-                        <thead><tr><th>Sân</th><th>Môn</th><th>Giá gốc</th><th>Khung giá</th></tr></thead>
-                        <tbody>
-                        <template x-for="c in v.courts" :key="c.id">
-                            <tr>
-                                <td x-text="c.name"></td>
-                                <td x-text="SPORTS[c.sport_type]"></td>
-                                <td x-text="k(c.base_price_per_hour) + '/h'"></td>
-                                <td class="small">
-                                    <template x-for="r in c.price_rules" :key="r.id">
-                                        <div>
-                                            <span x-text="(r.day_type === 'weekend' ? 'Cuối tuần ' : 'Ngày thường ') + r.start_time.slice(0,5) + '–' + r.end_time.slice(0,5) + ': ' + k(r.price_per_hour) + '/h'"></span>
-                                            <button class="link-danger" @click="deleteRule(r)">xóa</button>
-                                        </div>
-                                    </template>
-                                </td>
-                            </tr>
-                        </template>
-                        </tbody>
-                    </table>
+                <div class="booking-row-price">
+                    <strong x-text="money(b.total_price)"></strong>
+                    <small class="muted" x-text="b.code"></small>
                 </div>
-            </template>
+                <svg class="i chevron"><use href="#i-chevron-right"/></svg>
+            </a>
+        </template>
+    </div>
 
-            <div class="forms">
-                <form class="mini-form" @submit.prevent="createVenue()">
-                    <h4>Thêm cụm sân</h4>
-                    <input required placeholder="Tên cụm sân" x-model="forms.venue.name">
-                    <input required placeholder="Địa chỉ" x-model="forms.venue.address">
-                    <div class="two">
-                        <input required placeholder="Quận" x-model="forms.venue.district">
-                        <input required placeholder="Thành phố" x-model="forms.venue.city">
-                    </div>
-                    <div class="two">
-                        <label class="small">Mở cửa <input type="time" x-model="forms.venue.open_time"></label>
-                        <label class="small">Đóng cửa <input type="time" x-model="forms.venue.close_time"></label>
-                    </div>
-                    <button class="btn primary sm">Thêm</button>
+    <div class="empty" x-show="!loading.bookings && !bookingsByTab(bookingTab).length">
+        <span class="empty-icon"><svg class="i"><use href="#i-ticket"/></svg></span>
+        <h3 x-text="bookingTab === 'upcoming' ? 'Bạn chưa có lịch đá nào sắp tới' : 'Chưa có đơn nào'"></h3>
+        <p class="muted">Tìm một sân gần bạn và đặt ngay.</p>
+        <a href="#/venues" class="btn btn-primary">Tìm sân</a>
+    </div>
+</section>
+
+{{-- ============================== TÀI KHOẢN ============================== --}}
+<section x-show="route === 'account'" class="container page narrow">
+    <div class="page-head"><h1>Tài khoản</h1></div>
+    <template x-if="user">
+        <div class="account-grid">
+            <div class="card profile-card">
+                <span class="avatar xl" x-text="initials(user.name)"></span>
+                <strong x-text="user.name"></strong>
+                <small class="muted" x-text="user.email"></small>
+                <span class="badge neutral" x-text="roleLabel(user.role)"></span>
+            </div>
+            <div class="stack-lg">
+                <form class="card form" @submit.prevent="saveProfile()">
+                    <h3>Thông tin cá nhân</h3>
+                    <label>Họ và tên<input required x-model="profileForm.name" maxlength="255"></label>
+                    <label>Số điện thoại<input x-model="profileForm.phone" placeholder="0912 345 678" inputmode="tel"></label>
+                    <label>Email<input :value="user.email" disabled></label>
+                    <div class="form-actions"><button class="btn btn-primary" :disabled="busy">Lưu thay đổi</button></div>
                 </form>
-
-                <form class="mini-form" @submit.prevent="createCourt()">
-                    <h4>Thêm sân con</h4>
-                    <select required x-model="forms.court.venue_id">
-                        <option value="">— Chọn cụm sân —</option>
-                        <template x-for="v in ownerVenues" :key="v.id"><option :value="v.id" x-text="v.name"></option></template>
-                    </select>
-                    <input required placeholder="Tên sân (VD: Sân 4)" x-model="forms.court.name">
-                    <select x-model="forms.court.sport_type">
-                        <template x-for="(label, key) in SPORTS" :key="key"><option :value="key" x-text="label"></option></template>
-                    </select>
-                    <label class="small">Giá gốc / giờ (đ) <input type="number" min="10000" step="10000" x-model.number="forms.court.base_price_per_hour"></label>
-                    <button class="btn primary sm">Thêm</button>
-                </form>
-
-                <form class="mini-form" @submit.prevent="createRule()">
-                    <h4>Thêm khung giá</h4>
-                    <select required x-model="forms.rule.court_id">
-                        <option value="">— Chọn sân —</option>
-                        <template x-for="v in ownerVenues" :key="v.id">
-                            <optgroup :label="v.name">
-                                <template x-for="c in v.courts" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
-                            </optgroup>
-                        </template>
-                    </select>
-                    <select x-model="forms.rule.day_type">
-                        <option value="weekday">Ngày thường (T2–T6)</option>
-                        <option value="weekend">Cuối tuần (T7–CN)</option>
-                    </select>
-                    <div class="two">
-                        <label class="small">Từ <input type="time" step="1800" x-model="forms.rule.start_time"></label>
-                        <label class="small">Đến <input type="time" step="1800" x-model="forms.rule.end_time"></label>
-                    </div>
-                    <label class="small">Giá / giờ (đ) <input type="number" min="10000" step="10000" x-model.number="forms.rule.price_per_hour"></label>
-                    <button class="btn primary sm">Thêm</button>
+                <form class="card form" @submit.prevent="savePassword()">
+                    <h3>Đổi mật khẩu</h3>
+                    <label>Mật khẩu hiện tại<input type="password" required x-model="passwordForm.current_password" autocomplete="current-password"></label>
+                    <label>Mật khẩu mới<input type="password" required minlength="8" x-model="passwordForm.password" autocomplete="new-password"></label>
+                    <label>Nhập lại mật khẩu mới<input type="password" required minlength="8" x-model="passwordForm.password_confirmation" autocomplete="new-password"></label>
+                    <p class="muted small">Đổi mật khẩu sẽ đăng xuất bạn khỏi các thiết bị khác.</p>
+                    <div class="form-actions"><button class="btn btn-primary" :disabled="busy">Đổi mật khẩu</button></div>
                 </form>
             </div>
         </div>
-    </section>
+    </template>
+</section>
 
-    {{-- ============ ĐĂNG NHẬP / ĐĂNG KÝ ============ --}}
-    <section x-show="route === 'login'">
-        <div class="auth card pad">
-            <div class="tabs two-tabs">
-                <button class="tab" :class="{ active: authMode === 'login' }" @click="authMode = 'login'; authError = ''">Đăng nhập</button>
-                <button class="tab" :class="{ active: authMode === 'register' }" @click="authMode = 'register'; authError = ''">Đăng ký</button>
-            </div>
-            <form @submit.prevent="submitAuth()">
-                <template x-if="authMode === 'register'">
-                    <div class="stack">
-                        <input required placeholder="Họ tên" x-model="authForm.name">
-                        <input placeholder="Số điện thoại" x-model="authForm.phone">
-                        <div class="role-pick">
-                            <label><input type="radio" value="customer" x-model="authForm.role"> Tôi muốn đặt sân</label>
-                            <label><input type="radio" value="owner" x-model="authForm.role"> Tôi là chủ sân</label>
+{{-- ============================== QUẢN LÝ SÂN ============================== --}}
+@include('partials.owner')
+
+{{-- ============================== ĐĂNG NHẬP / ĐĂNG KÝ ============================== --}}
+<section x-show="route === 'login' || route === 'register'" class="auth-page">
+    <div class="auth-panel" aria-hidden="true">
+        <div class="auth-panel-inner">
+            <img src="{{ asset('images/logo-mark.svg') }}" alt="" width="52" height="52">
+            <h2>Sân đẹp, giờ đẹp,<br>đặt ngay trong 30 giây.</h2>
+            <ul class="check-list">
+                <li><svg class="i"><use href="#i-check"/></svg>Lịch trống cập nhật theo thời gian thực</li>
+                <li><svg class="i"><use href="#i-check"/></svg>Đặt cọc an toàn qua VNPay</li>
+                <li><svg class="i"><use href="#i-check"/></svg>Hủy trước 24 giờ hoàn 100% cọc</li>
+            </ul>
+            <div class="auth-art" x-html="courtArt('football_5', 3)"></div>
+        </div>
+    </div>
+    <div class="auth-form-wrap">
+        <div class="auth-box">
+            <h1 x-text="route === 'login' ? 'Chào mừng trở lại' : 'Tạo tài khoản'"></h1>
+            <p class="muted" x-show="route === 'login'">Đăng nhập để đặt sân và quản lý đơn của bạn.</p>
+            <p class="muted" x-show="route === 'register'">Miễn phí, chỉ mất chưa đến một phút.</p>
+
+            <form class="form" @submit.prevent="submitAuth()">
+                <template x-if="route === 'register'">
+                    <div class="form">
+                        <div class="role-cards">
+                            <label class="role-card" :class="{ on: authForm.role === 'customer' }">
+                                <input type="radio" value="customer" x-model="authForm.role">
+                                <svg class="i"><use href="#i-user"/></svg>
+                                <strong>Người chơi</strong><small>Tìm và đặt sân</small>
+                            </label>
+                            <label class="role-card" :class="{ on: authForm.role === 'owner' }">
+                                <input type="radio" value="owner" x-model="authForm.role">
+                                <svg class="i"><use href="#i-store"/></svg>
+                                <strong>Chủ sân</strong><small>Đăng sân, nhận đặt lịch</small>
+                            </label>
                         </div>
+                        <label>Họ và tên<input required x-model="authForm.name" autocomplete="name"></label>
+                        <label>Số điện thoại<input x-model="authForm.phone" inputmode="tel" autocomplete="tel" placeholder="Không bắt buộc"></label>
                     </div>
                 </template>
-                <div class="stack">
-                    <input required type="email" placeholder="Email" x-model="authForm.email">
-                    <input required type="password" placeholder="Mật khẩu (ít nhất 8 ký tự)" x-model="authForm.password">
-                    <input x-show="authMode === 'register'" :required="authMode === 'register'" type="password" placeholder="Nhập lại mật khẩu" x-model="authForm.password_confirmation">
-                </div>
-                <p class="error" x-show="authError" x-text="authError"></p>
-                <button class="btn primary block" :disabled="busy" x-text="authMode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'"></button>
+                <label>Email<input required type="email" x-model="authForm.email" autocomplete="email"></label>
+                <label>Mật khẩu
+                    <input required type="password" x-model="authForm.password" :autocomplete="route === 'login' ? 'current-password' : 'new-password'" :minlength="route === 'register' ? 8 : null">
+                </label>
+                <template x-if="route === 'register'">
+                    <label>Nhập lại mật khẩu<input required type="password" minlength="8" x-model="authForm.password_confirmation" autocomplete="new-password"></label>
+                </template>
+                <p class="form-error" x-show="authError"><svg class="i sm"><use href="#i-alert"/></svg><span x-text="authError"></span></p>
+                <button class="btn btn-primary btn-block btn-lg" :disabled="busy">
+                    <span x-show="!busy" x-text="route === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'"></span>
+                    <span x-show="busy" class="spinner"></span>
+                </button>
             </form>
-            <div class="demo-accounts small">
-                <p class="muted">Tài khoản dùng thử (mật khẩu <code>password</code>):</p>
-                <button class="btn ghost sm" @click="demoLogin('customer@sportbook.test')">Khách hàng</button>
-                <button class="btn ghost sm" @click="demoLogin('owner@sportbook.test')">Chủ sân</button>
+
+            <p class="switch-auth" x-show="route === 'login'">Chưa có tài khoản? <a href="#/register">Đăng ký</a></p>
+            <p class="switch-auth" x-show="route === 'register'">Đã có tài khoản? <a href="#/login">Đăng nhập</a></p>
+
+            <div class="demo-box" x-show="route === 'login'">
+                <p><svg class="i sm"><use href="#i-zap"/></svg>Dùng thử nhanh với tài khoản demo</p>
+                <div>
+                    <button class="btn btn-ghost btn-sm" @click="demoLogin('customer@sportbook.test')"><svg class="i sm"><use href="#i-user"/></svg>Người chơi</button>
+                    <button class="btn btn-ghost btn-sm" @click="demoLogin('owner@sportbook.test')"><svg class="i sm"><use href="#i-store"/></svg>Chủ sân</button>
+                </div>
             </div>
         </div>
-    </section>
+    </div>
+</section>
+
+{{-- ============================== KẾT QUẢ THANH TOÁN ============================== --}}
+<section x-show="route === 'payment-result'" class="container page narrow">
+    <div class="result-card card" x-show="paymentResult">
+        <span class="result-icon" :class="paymentResult?.success ? 'ok' : 'fail'">
+            <svg class="i"><use :href="paymentResult?.success ? '#i-check-circle' : '#i-x-circle'"/></svg>
+        </span>
+        <h1 x-text="paymentResult?.success ? 'Thanh toán thành công' : 'Thanh toán chưa thành công'"></h1>
+        <p class="muted" x-text="paymentMessage()"></p>
+        <div class="result-actions">
+            <a class="btn btn-primary" x-show="paymentResult?.booking_id" :href="'#/booking/' + paymentResult?.booking_id">Xem đơn đặt sân</a>
+            <a class="btn btn-ghost" href="#/">Về trang chủ</a>
+        </div>
+    </div>
+</section>
+
+{{-- ============================== 404 ============================== --}}
+<section x-show="route === 'notfound'" class="container page narrow">
+    <div class="result-card card">
+        <span class="result-icon fail"><svg class="i"><use href="#i-alert"/></svg></span>
+        <h1>Không tìm thấy trang</h1>
+        <p class="muted">Đường dẫn có thể đã thay đổi hoặc không tồn tại.</p>
+        <div class="result-actions"><a class="btn btn-primary" href="/#/">Về trang chủ</a><a class="btn btn-ghost" href="/#/venues">Tìm sân</a></div>
+    </div>
+</section>
+
 </main>
 
-<div class="toast" x-show="toast" x-transition :class="toast?.type" x-text="toast?.text"></div>
+{{-- ============================== FOOTER ============================== --}}
+<footer class="footer" x-show="!['login', 'register'].includes(route)" x-cloak>
+    <div class="container footer-inner">
+        <div class="footer-brand">
+            <a href="#/" class="brand"><img src="{{ asset('images/logo-mark.svg') }}" alt="" width="30" height="30"><span>Sport<b>Book</b></span></a>
+            <p>Nền tảng đặt sân thể thao online: xem giờ trống theo thời gian thực, đặt cọc an toàn, quản lý sân dễ dàng.</p>
+        </div>
+        <div>
+            <h4>Khám phá</h4>
+            <a href="#/venues">Tìm sân</a>
+            <template x-for="(label, key) in SPORTS" :key="key"><a :href="'#/venues?sport=' + key" x-text="'Sân ' + label.toLowerCase()"></a></template>
+        </div>
+        <div>
+            <h4>Chủ sân</h4>
+            <a href="#/register?role=owner">Đăng ký chủ sân</a>
+            <a href="#/owner">Trang quản lý</a>
+        </div>
+        <div>
+            <h4>Dành cho lập trình viên</h4>
+            <a href="/docs/api" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-code"/></svg>Tài liệu API</a>
+            <a :href="SPORTBOOK.repoUrl" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-github"/></svg>Mã nguồn</a>
+        </div>
+    </div>
+    <div class="container footer-bottom">
+        <span>© 2026 SportBook</span>
+        <span>Laravel · Node.js · Socket.IO · VNPay</span>
+    </div>
+</footer>
+
+{{-- ============================== HỘP THOẠI & THÔNG BÁO ============================== --}}
+<div class="modal-backdrop" x-show="dialog" x-transition.opacity x-cloak @keydown.escape.window="closeDialog(false)">
+    <div class="modal" role="dialog" aria-modal="true" @click.outside="closeDialog(false)">
+        <span class="modal-icon" :class="dialog?.danger ? 'danger' : ''"><svg class="i"><use :href="dialog?.danger ? '#i-alert' : '#i-info'"/></svg></span>
+        <h3 x-text="dialog?.title"></h3>
+        <p x-text="dialog?.message"></p>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" @click="closeDialog(false)" x-text="dialog?.cancelText || 'Quay lại'"></button>
+            <button class="btn" :class="dialog?.danger ? 'btn-danger' : 'btn-primary'" @click="closeDialog(true)" x-text="dialog?.confirmText || 'Đồng ý'"></button>
+        </div>
+    </div>
+</div>
+
+@include('partials.venue-form')
+
+<div class="toasts" aria-live="polite">
+    <template x-for="t in toasts" :key="t.id">
+        <div class="toast" :class="t.type">
+            <svg class="i"><use :href="t.type === 'error' ? '#i-alert' : '#i-check-circle'"/></svg>
+            <span x-text="t.text"></span>
+        </div>
+    </template>
+</div>
 
 </body>
 </html>

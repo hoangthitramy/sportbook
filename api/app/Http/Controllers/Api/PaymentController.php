@@ -75,6 +75,7 @@ class PaymentController extends Controller
         return response()->json([
             'valid_signature' => $valid,
             'success' => $valid && $request->query('vnp_ResponseCode') === '00',
+            'booking_id' => $payment?->booking->id,
             'booking_code' => $payment?->booking->code,
             'booking_status' => $payment?->booking->status,
         ]);

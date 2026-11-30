@@ -23,13 +23,16 @@ class BookingController extends Controller
 
     public function index(Request $request)
     {
-        $request->validate(['status' => ['nullable', 'string']]);
+        $request->validate([
+            'status' => ['nullable', 'string'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
 
         $items = $request->user()->bookings()
             ->with('court.venue')
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->latest('starts_at')
-            ->paginate(15);
+            ->paginate($request->integer('per_page', 15));
 
         return BookingResource::collection($items);
     }

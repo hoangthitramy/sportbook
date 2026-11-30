@@ -72,6 +72,12 @@ class DashboardController extends Controller
             'bookings_by_status' => collect(BookingStatus::cases())
                 ->mapWithKeys(fn ($s) => [$s->value => $bookings->where('status', $s)->count()]),
             'occupancy_rate' => $capacityMinutes ? round($bookedMinutes / $capacityMinutes, 4) : 0,
+            'revenue_by_day' => collect(range(0, $days - 1))->map(function ($i) use ($from, $earned) {
+                $day = $from->copy()->addDays($i)->toDateString();
+                $items = $earned->filter(fn (Booking $b) => $b->starts_at->toDateString() === $day);
+
+                return ['date' => $day, 'revenue' => $items->sum('total_price'), 'bookings' => $items->count()];
+            }),
             'top_courts' => $earned->groupBy('court_id')
                 ->map(fn ($g, $id) => [
                     'court_id' => $id,

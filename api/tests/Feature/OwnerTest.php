@@ -42,9 +42,13 @@ class OwnerTest extends TestCase
     {
         Sanctum::actingAs(User::factory()->create(['role' => Role::Owner]));
 
+        $this->postJson('/api/owner/venues', [
+            'name' => 'Sân B', 'address' => '2 Láng', 'district' => 'Đống Đa', 'city' => 'Hà Nội', 'amenities' => ['spa'],
+        ])->assertUnprocessable();
+
         $venueId = $this->postJson('/api/owner/venues', [
-            'name' => 'Sân A', 'address' => '1 Láng', 'district' => 'Đống Đa', 'city' => 'Hà Nội',
-        ])->assertCreated()->json('data.id');
+            'name' => 'Sân A', 'address' => '1 Láng', 'district' => 'Đống Đa', 'city' => 'Hà Nội', 'amenities' => ['parking', 'wifi'],
+        ])->assertCreated()->assertJsonPath('data.amenities', ['parking', 'wifi'])->json('data.id');
 
         $courtId = $this->postJson("/api/owner/venues/$venueId/courts", [
             'name' => 'Sân 1', 'sport_type' => 'football_7', 'base_price_per_hour' => 400000,
@@ -92,6 +96,9 @@ class OwnerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('revenue', 1200000)
             ->assertJsonPath('bookings_by_status.cancelled', 1)
-            ->assertJsonPath('occupancy_rate', round(240 / (17 * 60), 4)); // 4h / 17h mở cửa
+            ->assertJsonPath('occupancy_rate', round(240 / (17 * 60), 4)) // 4h / 17h mở cửa
+            ->assertJsonPath('revenue_by_day.0.date', '2026-12-08')
+            ->assertJsonPath('revenue_by_day.0.revenue', 1200000)
+            ->assertJsonPath('revenue_by_day.0.bookings', 2);
     }
 }

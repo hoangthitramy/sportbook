@@ -23,17 +23,43 @@ class DatabaseSeeder extends Seeder
         User::factory()->create(['name' => 'Admin', 'email' => 'admin@sportbook.test', 'role' => Role::Admin]);
 
         $venues = [
-            ['Sân bóng Hoàng Mai Arena', '128 Lĩnh Nam', 'Hoàng Mai', SportType::Football5, 300000, 450000],
-            ['Sân bóng Mỹ Đình Xanh', '15 Lê Đức Thọ', 'Nam Từ Liêm', SportType::Football7, 500000, 700000],
-            ['Cầu lông Cầu Giấy Club', '36 Trần Thái Tông', 'Cầu Giấy', SportType::Badminton, 80000, 120000],
-            ['Pickleball Thanh Xuân', '210 Nguyễn Trãi', 'Thanh Xuân', SportType::Pickleball, 150000, 220000],
-            ['Tennis Hồ Tây', '45 Quảng An', 'Tây Hồ', SportType::Tennis, 200000, 300000],
+            [
+                'name' => 'Sân bóng Hoàng Mai Arena', 'address' => '128 Lĩnh Nam', 'district' => 'Hoàng Mai', 'phone' => '0904 128 128',
+                'description' => 'Cụm 3 sân bóng đá 5 người cỏ nhân tạo thế hệ mới, hệ thống đèn LED chiếu sáng đủ chuẩn đá tối. Có khu ghế chờ có mái che, phòng thay đồ và bãi gửi xe máy miễn phí.',
+                'amenities' => ['parking', 'water', 'locker_room', 'lighting', 'equipment_rental'],
+                'sport' => SportType::Football5, 'base' => 300000, 'peak' => 450000,
+            ],
+            [
+                'name' => 'Sân bóng Mỹ Đình Xanh', 'address' => '15 Lê Đức Thọ', 'district' => 'Nam Từ Liêm', 'phone' => '0912 015 015',
+                'description' => 'Sân bóng đá 7 người kích thước chuẩn, mặt cỏ được thay mới năm 2026. Nhận tổ chức giải phong trào, có trọng tài theo yêu cầu.',
+                'amenities' => ['parking', 'water', 'locker_room', 'lighting', 'referee', 'canteen'],
+                'sport' => SportType::Football7, 'base' => 500000, 'peak' => 700000,
+            ],
+            [
+                'name' => 'Cầu lông Cầu Giấy Club', 'address' => '36 Trần Thái Tông', 'district' => 'Cầu Giấy', 'phone' => '0983 036 036',
+                'description' => 'Nhà thi đấu trong nhà, thảm PVC chống trơn, trần cao 9m, không bị gió. Cho thuê vợt và bán cầu tại chỗ.',
+                'amenities' => ['parking', 'water', 'locker_room', 'wifi', 'equipment_rental'],
+                'sport' => SportType::Badminton, 'base' => 80000, 'peak' => 120000,
+            ],
+            [
+                'name' => 'Pickleball Thanh Xuân', 'address' => '210 Nguyễn Trãi', 'district' => 'Thanh Xuân', 'phone' => '0936 210 210',
+                'description' => 'Sân pickleball ngoài trời mặt acrylic tiêu chuẩn thi đấu, có mái che nắng mưa. Phù hợp người mới chơi, có lớp hướng dẫn cuối tuần.',
+                'amenities' => ['parking', 'water', 'lighting', 'equipment_rental', 'canteen'],
+                'sport' => SportType::Pickleball, 'base' => 150000, 'peak' => 220000,
+            ],
+            [
+                'name' => 'Tennis Hồ Tây', 'address' => '45 Quảng An', 'district' => 'Tây Hồ', 'phone' => '0977 045 045',
+                'description' => 'Sân tennis mặt cứng ven Hồ Tây, không gian thoáng mát. Có huấn luyện viên kèm 1-1 và dịch vụ nhặt bóng.',
+                'amenities' => ['parking', 'water', 'locker_room', 'lighting', 'wifi'],
+                'sport' => SportType::Tennis, 'base' => 200000, 'peak' => 300000,
+            ],
         ];
 
-        foreach ($venues as [$name, $address, $district, $sport, $base, $peak]) {
-            $venue = Venue::factory()->for($owner, 'owner')->create([
-                'name' => $name, 'address' => $address, 'district' => $district,
-            ]);
+        foreach ($venues as $data) {
+            $venue = Venue::factory()->for($owner, 'owner')->create(collect($data)->only([
+                'name', 'address', 'district', 'phone', 'description', 'amenities',
+            ])->all());
+            ['sport' => $sport, 'base' => $base, 'peak' => $peak] = $data;
 
             foreach (range(1, 3) as $i) {
                 $court = Court::factory()->for($venue)->create([
@@ -53,7 +79,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Lịch sử đặt sân mẫu (14 ngày trước → 7 ngày tới) để trang thống kê có dữ liệu.
+     * Lịch sử đặt sân mẫu (30 ngày trước → 7 ngày tới) để trang thống kê có dữ liệu.
      */
     private function seedSampleBookings(User $demoCustomer): void
     {
@@ -64,12 +90,12 @@ class DatabaseSeeder extends Seeder
             'name' => $name,
             'email' => 'khach'.($i + 1).'@sportbook.test',
             'phone' => '09'.str_pad((string) mt_rand(0, 99999999), 8, '0', STR_PAD_LEFT),
-        ]))->push($demoCustomer);
+        ]));
 
         $starts = ['06:00', '08:00', '15:30', '17:00', '18:30', '20:00', '21:30'];
 
         foreach (Court::with('priceRules')->get() as $court) {
-            for ($day = -14; $day <= 7; $day++) {
+            for ($day = -30; $day <= 7; $day++) {
                 $date = now()->startOfDay()->addDays($day);
                 $picked = collect($starts)->shuffle()->take(mt_rand(1, 4));
 
@@ -87,7 +113,8 @@ class DatabaseSeeder extends Seeder
                     Booking::create([
                         'code' => 'SB'.$start->format('ymd').strtoupper(Str::random(6)),
                         'court_id' => $court->id,
-                        'user_id' => $customers->random()->id,
+                        // Khách demo có khoảng 1/40 số đơn để trang "Đơn của tôi" có dữ liệu mà vẫn gọn.
+                        'user_id' => mt_rand(1, 40) === 1 ? $demoCustomer->id : $customers->random()->id,
                         'starts_at' => $start,
                         'ends_at' => $end,
                         'total_price' => $total,

@@ -65,6 +65,34 @@ class AuthController extends Controller
         return response()->json(['user' => $this->present($request->user())]);
     }
 
+    /** Cập nhật hồ sơ (tên, số điện thoại). */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+ ]{8,20}$/'],
+        ]);
+
+        $request->user()->update($data);
+
+        return response()->json(['user' => $this->present($request->user())]);
+    }
+
+    /** Đổi mật khẩu — thu hồi mọi phiên đăng nhập khác. */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password:sanctum'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+        ]);
+
+        $user = $request->user();
+        $user->update(['password' => $data['password']]);
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
+
+        return response()->json(['message' => 'Đã đổi mật khẩu.']);
+    }
+
     private function present(User $user): array
     {
         return $user->only(['id', 'name', 'email', 'phone', 'role']);

@@ -17,6 +17,7 @@ class VenueResource extends JsonResource
             'city' => $this->city,
             'phone' => $this->phone,
             'description' => $this->description,
+            'amenities' => $this->amenities ?? [],
             'open_time' => substr($this->open_time, 0, 5),
             'close_time' => substr($this->close_time, 0, 5),
             'is_active' => $this->is_active,

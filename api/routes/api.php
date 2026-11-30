@@ -25,6 +25,8 @@ Route::get('payments/vnpay/return', [PaymentController::class, 'vnpayReturn']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
+    Route::patch('auth/me', [AuthController::class, 'updateProfile']);
+    Route::put('auth/password', [AuthController::class, 'changePassword']);
 
     Route::get('bookings', [BookingController::class, 'index']);
     Route::post('bookings', [BookingController::class, 'store'])->middleware('throttle:20,1');

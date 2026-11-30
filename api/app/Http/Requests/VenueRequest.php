@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Venue;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class VenueRequest extends FormRequest
 {
@@ -17,6 +19,8 @@ class VenueRequest extends FormRequest
             'city' => [$required, 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:20'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'amenities' => ['sometimes', 'array'],
+            'amenities.*' => ['string', Rule::in(Venue::AMENITIES)],
             'open_time' => ['sometimes', 'date_format:H:i'],
             'close_time' => ['sometimes', 'date_format:H:i', 'after:open_time'],
             'is_active' => ['sometimes', 'boolean'],

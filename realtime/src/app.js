@@ -1,6 +1,5 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { Server } from 'socket.io';
 
@@ -24,8 +23,6 @@ export function createApp({ secret, corsOrigin = '*' } = {}) {
 
   const app = express();
   app.use(express.json({ limit: '10kb' }));
-  // Trang demo xem lịch sân realtime.
-  app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
 
   const httpServer = createServer(app);
   const io = new Server(httpServer, { cors: { origin: corsOrigin } });
