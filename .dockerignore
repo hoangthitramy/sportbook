@@ -1,0 +1,12 @@
+.git
+.github
+docs
+**/node_modules
+api/vendor
+api/.env
+api/database/database.sqlite
+api/storage/logs/*
+api/storage/framework/cache/data/*
+api/storage/framework/sessions/*
+api/storage/framework/views/*
+api/.phpunit.result.cache

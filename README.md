@@ -73,7 +73,29 @@ Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Ngư�
 | **Phân quyền** | 3 vai trò `customer` / `owner` / `admin`. Middleware `role:` kết hợp Policy (chủ sân chỉ sửa được sân của mình). Không cho tự đăng ký làm admin |
 | **Chính sách hủy** | Hủy trước giờ đá ≥ 24h thì hoàn 100% cọc, sát giờ thì không hoàn |
 
-## Chạy bằng Docker
+## Deploy (bản demo trên Render)
+
+Repo có sẵn `Dockerfile` gộp mọi thứ trong **một container** và `render.yaml` cho Render:
+
+```
+Internet ──HTTPS──▶ nginx :$PORT ─┬─ /socket.io/* ──▶ Node.js Socket.IO :3001
+                                  └─ còn lại ───────▶ php-fpm (Laravel)
+                     supervisord quản lý nginx, php-fpm, Node.js, scheduler
+```
+
+1. Đăng nhập [render.com](https://render.com) bằng GitHub.
+2. **New → Blueprint** → chọn repo này → **Apply**. Render đọc `render.yaml`, build `Dockerfile` và cấp địa chỉ `https://<tên>.onrender.com`.
+3. Mỗi lần push lên `main`, Render tự deploy lại.
+
+Bản demo dùng SQLite và **nạp lại dữ liệu mẫu mỗi lần khởi động**, nên lịch luôn bắt đầu từ ngày hiện tại. Gói miễn phí của Render tạm ngủ sau 15 phút không có truy cập; lần mở đầu tiên sau đó mất khoảng 1 phút để khởi động. Muốn dữ liệu bền vững, dùng `docker-compose.yml` với MySQL.
+
+Chạy thử đúng image production trên máy:
+
+```bash
+docker build -t sportbook . && docker run --rm -p 18080:10000 -e REALTIME_PUBLIC_URL=/ -e BOOKING_DEMO_PAYMENTS=true -e DB_CONNECTION=sqlite -e DB_DATABASE=/app/api/database/database.sqlite sportbook
+```
+
+## Chạy bằng Docker Compose (MySQL)
 
 ```bash
 cd api && php artisan key:generate --show   # copy giá trị in ra

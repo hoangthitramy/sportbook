@@ -1,0 +1,45 @@
+# Render Blueprint: render.com → New → Blueprint → chọn repo này.
+services:
+  - type: web
+    name: sportbook
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: SportBook
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_LOCALE
+        value: vi
+      - key: APP_TIMEZONE
+        value: Asia/Ho_Chi_Minh
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: sqlite
+      - key: DB_DATABASE
+        value: /app/api/database/database.sqlite
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: REALTIME_URL
+        value: http://127.0.0.1:3001
+      - key: REALTIME_PUBLIC_URL
+        value: /
+      - key: REALTIME_SECRET
+        generateValue: true
+      - key: BOOKING_DEMO_PAYMENTS
+        value: "true"
+      - key: VNPAY_TMN_CODE
+        sync: false
+      - key: VNPAY_HASH_SECRET
+        sync: false
