@@ -6,6 +6,12 @@ Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Ngư�
 
 ![CI](https://github.com/hoangthitramy/sportbook/actions/workflows/ci.yml/badge.svg)
 
+### 🔗 Demo: [sportbook-s9m2.onrender.com](https://sportbook-s9m2.onrender.com)
+
+Đăng nhập bằng nút **Người chơi** hoặc **Chủ sân** ở trang đăng nhập (tài khoản demo, mật khẩu `password`). Tài liệu API: [/docs/api](https://sportbook-s9m2.onrender.com/docs/api).
+
+> Máy chủ miễn phí tạm ngủ khi không có truy cập; lần mở đầu tiên có thể mất khoảng 1 phút.
+
 **Công nghệ:** PHP 8.4 · Laravel 13 · MySQL · Sanctum · Node.js · Express · Socket.IO · Alpine.js · Docker · GitHub Actions
 
 ## Ảnh chụp màn hình
