@@ -103,7 +103,7 @@ curl -X POST localhost:8000/api/bookings \
 ## Test
 
 ```bash
-cd api && php artisan test        # 20 test: đặt trùng, tính giá, hủy/hoàn cọc, IPN, phân quyền, thống kê
+cd api && php artisan test        # 23 test: đặt trùng, tính giá, hủy/hoàn cọc, chữ ký + IPN VNPay, phân quyền, thống kê
 cd realtime && npm test           # 3 test: xác thực secret, phân room
 ```
 
