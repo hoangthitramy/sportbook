@@ -28,6 +28,7 @@ class VenueController extends Controller
             ->when($filters['district'] ?? null, fn ($q, $v) => $q->where('district', $v))
             ->when($filters['q'] ?? null, fn ($q, $v) => $q->where('name', 'like', "%{$v}%"))
             ->when($sport, fn ($q, $v) => $q->whereHas('courts', fn ($c) => $c->where('sport_type', $v)->where('is_active', true)))
+            ->with(['courts' => fn ($c) => $c->where('is_active', true)])
             ->withMin(['courts' => fn ($c) => $c->where('is_active', true)->when($sport, fn ($c) => $c->where('sport_type', $sport))], 'base_price_per_hour')
             ->orderBy('name')
             ->paginate($filters['per_page'] ?? 15);

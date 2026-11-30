@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Giao diện web (single page) — gọi REST API tại /api.
+Route::view('/', 'app');

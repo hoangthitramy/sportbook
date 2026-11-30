@@ -31,6 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('bookings/{booking}', [BookingController::class, 'show']);
     Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
     Route::post('bookings/{booking}/pay', [BookingController::class, 'pay']);
+    Route::post('bookings/{booking}/demo-pay', [BookingController::class, 'demoPay']);
 
     // ---- Chủ sân ----
     Route::prefix('owner')->middleware('role:owner,admin')->group(function () {

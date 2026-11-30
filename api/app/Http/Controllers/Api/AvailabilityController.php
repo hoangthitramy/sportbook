@@ -37,6 +37,8 @@ class AvailabilityController extends Controller
                 'end' => $end->format('H:i'),
                 'price_per_hour' => $pricing->hourlyPriceAt($court, $court->priceRules, $t),
                 'available' => ! $taken && $t->isFuture(),
+                'booked' => $taken,
+                'past' => ! $t->isFuture(),
             ];
         }
 

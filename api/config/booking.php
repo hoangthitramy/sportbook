@@ -15,6 +15,9 @@ return [
     'min_minutes' => 60,
     'max_minutes' => 240,
 
+    // Cho phép "thanh toán thử" không qua VNPay — chỉ dùng cho bản demo.
+    'demo_payments' => (bool) env('BOOKING_DEMO_PAYMENTS', false),
+
     // Được đặt trước tối đa bao nhiêu ngày.
     'max_days_ahead' => 30,
 ];

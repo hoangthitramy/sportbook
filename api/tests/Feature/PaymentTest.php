@@ -92,4 +92,25 @@ class PaymentTest extends TestCase
         $this->assertSame(BookingStatus::Pending, $this->booking->fresh()->status);
         $this->assertSame('failed', $this->booking->payments()->first()->status);
     }
+
+    public function test_pay_fails_clearly_when_vnpay_not_configured(): void
+    {
+        config(['services.vnpay.tmn_code' => null]);
+
+        $this->postJson("/api/bookings/{$this->booking->id}/pay")
+            ->assertStatus(503)
+            ->assertJsonPath('error', 'payment_unavailable');
+    }
+
+    public function test_demo_pay_only_works_when_enabled(): void
+    {
+        config(['booking.demo_payments' => false]);
+        $this->postJson("/api/bookings/{$this->booking->id}/demo-pay")->assertNotFound();
+
+        config(['booking.demo_payments' => true]);
+        $this->postJson("/api/bookings/{$this->booking->id}/demo-pay")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'confirmed');
+        $this->assertSame('demo', $this->booking->payments()->first()->provider);
+    }
 }

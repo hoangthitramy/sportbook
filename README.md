@@ -1,8 +1,19 @@
 # SportBook: Hệ thống đặt sân thể thao
 
-Backend cho nền tảng đặt sân bóng đá mini, cầu lông, pickleball. Khách tìm sân trống, đặt chỗ, đặt cọc qua VNPay. Chủ sân quản lý sân, bảng giá theo khung giờ và xem thống kê doanh thu.
+Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Khách tìm sân trống, đặt chỗ, đặt cọc qua VNPay. Chủ sân quản lý sân, bảng giá theo khung giờ và xem thống kê doanh thu.
 
-**Công nghệ:** PHP 8.4 · Laravel 13 · MySQL · Sanctum · Node.js · Express · Socket.IO · Docker · GitHub Actions
+**Công nghệ:** PHP 8.4 · Laravel 13 · MySQL · Sanctum · Node.js · Express · Socket.IO · Alpine.js · Docker · GitHub Actions
+
+## Giao diện web
+
+Laravel phục vụ luôn một giao diện web một trang (`resources/views/app.blade.php` + `public/js/app.js`, dùng Alpine.js), gọi REST API cùng domain:
+
+- **Khách:** tìm sân theo môn/quận → chọn sân con và ngày → bấm ô bắt đầu và ô kết thúc trên lịch 30 phút → xem tổng tiền, tiền cọc → giữ chỗ → đặt cọc (VNPay hoặc nút *thanh toán thử* ở bản demo) → theo dõi đơn, đếm ngược thời gian giữ chỗ, hủy đơn (báo trước số tiền được hoàn).
+- **Chủ sân:** thống kê doanh thu, tiền cọc, tỷ lệ lấp đầy, top sân; lịch đặt theo ngày; thêm cụm sân, sân con, khung giá.
+- **Realtime:** khi người khác đặt hoặc hủy, các ô trên lịch tự đổi màu, không cần tải lại trang. Nếu khung giờ bạn đang chọn vừa bị người khác đặt, giao diện báo ngay.
+- Responsive cho điện thoại, hỗ trợ dark mode.
+
+> `BOOKING_DEMO_PAYMENTS=true` bật nút *thanh toán thử* (endpoint `POST /api/bookings/{id}/demo-pay`) để demo khi chưa có tài khoản VNPay. Mặc định tắt.
 
 ## Kiến trúc
 
@@ -55,7 +66,7 @@ cd api
 composer install
 cp .env.example .env && php artisan key:generate
 php artisan migrate --seed
-php artisan serve            # http://localhost:8000
+php artisan serve            # http://127.0.0.1:8000 (web + API)
 php artisan schedule:work    # terminal khác: dọn booking quá hạn
 ```
 
@@ -65,7 +76,9 @@ npm install
 REALTIME_SECRET=dev-secret npm run dev   # http://localhost:3001
 ```
 
-Để bật realtime, đặt `REALTIME_URL=http://localhost:3001` và `REALTIME_SECRET=dev-secret` trong `api/.env`.
+Để bật realtime, đặt trong `api/.env`: `REALTIME_URL=http://localhost:3001`, `REALTIME_PUBLIC_URL=http://127.0.0.1:3001`, `REALTIME_SECRET=dev-secret`.
+
+Dữ liệu mẫu (`--seed`) gồm 5 cụm sân ở Hà Nội và khoảng 700 đơn đặt trong 2 tuần qua và tuần tới, để trang thống kê có số liệu.
 
 **Tài khoản demo** (mật khẩu đều là `password`):
 
@@ -78,7 +91,7 @@ REALTIME_SECRET=dev-secret npm run dev   # http://localhost:3001
 ## Tài liệu API
 
 - **Swagger UI:** http://localhost:8000/docs/api (tự sinh từ code bằng Scramble)
-- **Demo realtime:** http://localhost:3001. Mở 2 tab cùng sân, cùng ngày, rồi đặt sân qua API; tab còn lại tự đổi màu slot.
+- **Web:** http://127.0.0.1:8000. Mở 2 tab cùng sân, cùng ngày rồi đặt ở một tab; tab còn lại tự đổi màu ô.
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
@@ -103,7 +116,7 @@ curl -X POST localhost:8000/api/bookings \
 ## Test
 
 ```bash
-cd api && php artisan test        # 23 test: đặt trùng, tính giá, hủy/hoàn cọc, chữ ký + IPN VNPay, phân quyền, thống kê
+cd api && php artisan test        # 25 test: đặt trùng, tính giá, hủy/hoàn cọc, chữ ký + IPN VNPay, phân quyền, thống kê
 cd realtime && npm test           # 3 test: xác thực secret, phân room
 ```
 

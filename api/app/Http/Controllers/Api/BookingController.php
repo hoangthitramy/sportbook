@@ -64,8 +64,10 @@ class BookingController extends Controller
     {
         Gate::authorize('update', $booking);
 
-        if ($booking->status !== BookingStatus::Pending || $booking->expires_at->isPast()) {
-            throw BookingException::invalidState('Booking không còn ở trạng thái chờ thanh toán.');
+        $this->assertAwaitingPayment($booking);
+
+        if (! config('services.vnpay.tmn_code') || ! config('services.vnpay.hash_secret')) {
+            throw new BookingException('Cổng VNPay chưa được cấu hình trên server.', 503, 'payment_unavailable');
         }
 
         $payment = $booking->payments()->create([
@@ -79,5 +81,33 @@ class BookingController extends Controller
             'amount' => $payment->amount,
             'expires_at' => $booking->expires_at->toIso8601String(),
         ]);
+    }
+
+    /**
+     * Thanh toán giả lập cho môi trường demo (không có tài khoản VNPay).
+     * Chỉ bật khi BOOKING_DEMO_PAYMENTS=true.
+     */
+    public function demoPay(Booking $booking)
+    {
+        abort_unless(config('booking.demo_payments'), 404);
+        Gate::authorize('update', $booking);
+        $this->assertAwaitingPayment($booking);
+
+        $booking->payments()->create([
+            'provider' => 'demo',
+            'txn_ref' => $booking->code.'-DEMO'.Str::upper(Str::random(4)),
+            'amount' => $booking->deposit_amount,
+            'status' => 'success',
+        ]);
+        $this->bookings->confirmPayment($booking);
+
+        return new BookingResource($booking->refresh()->load('court.venue'));
+    }
+
+    private function assertAwaitingPayment(Booking $booking): void
+    {
+        if ($booking->status !== BookingStatus::Pending || $booking->expires_at->isPast()) {
+            throw BookingException::invalidState('Booking không còn ở trạng thái chờ thanh toán.');
+        }
     }
 }

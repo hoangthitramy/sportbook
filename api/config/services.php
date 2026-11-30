@@ -46,6 +46,8 @@ return [
     'realtime' => [
         'url' => env('REALTIME_URL'),
         'secret' => env('REALTIME_SECRET'),
+        // Địa chỉ trình duyệt dùng để kết nối Socket.IO.
+        'public_url' => env('REALTIME_PUBLIC_URL', env('REALTIME_URL')),
     ],
 
 ];

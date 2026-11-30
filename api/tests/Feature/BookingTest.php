@@ -134,6 +134,8 @@ class BookingTest extends TestCase
 
         $this->assertTrue($slots['17:30']['available']);
         $this->assertFalse($slots['18:00']['available']);
+        $this->assertTrue($slots['18:00']['booked']);
+        $this->assertFalse($slots['18:00']['past']);
         $this->assertFalse($slots['19:00']['available']);
         $this->assertTrue($slots['19:30']['available']);
         $this->assertSame(500000, $slots['19:30']['price_per_hour']);
