@@ -746,3 +746,18 @@ input[type="radio"], input[type="checkbox"] { width: auto; }
 }
 
 .venue-main, .booking-side, .venue-hero-info { min-width: 0; }
+
+/* Điện thoại rất nhỏ (≤ 360px) */
+@media (max-width: 360px) {
+    .container { padding: 0 12px; }
+    .topbar-inner { gap: 8px; }
+    .brand { font-size: 17px; gap: 8px; }
+    .brand img { width: 30px; height: 30px; }
+    .topbar-actions { gap: 4px; }
+    .auth-links .btn { padding: 7px 10px; }
+    .menu-btn { padding: 6px; }
+    .hero h1 { font-size: 30px; }
+    .hero-stats { gap: 16px; }
+    .slots { grid-template-columns: repeat(3, 1fr); }
+    .kpi-grid { grid-template-columns: 1fr; }
+}
