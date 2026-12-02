@@ -35,7 +35,7 @@
                     <div class="kpi"><span class="kpi-icon green"><svg class="i"><use href="#i-trending"/></svg></span><div><small>Doanh thu</small><strong x-text="money(stats.revenue)"></strong></div></div>
                     <div class="kpi"><span class="kpi-icon blue"><svg class="i"><use href="#i-wallet"/></svg></span><div><small>Tiền cọc đã thu</small><strong x-text="money(stats.deposits_collected)"></strong></div></div>
                     <div class="kpi"><span class="kpi-icon amber"><svg class="i"><use href="#i-percent"/></svg></span><div><small>Tỷ lệ lấp đầy</small><strong x-text="(stats.occupancy_rate * 100).toFixed(1) + '%'"></strong></div></div>
-                    <div class="kpi"><span class="kpi-icon violet"><svg class="i"><use href="#i-ticket"/></svg></span><div><small>Lượt đặt thành công</small><strong x-text="stats.bookings_by_status.confirmed + stats.bookings_by_status.completed"></strong></div></div>
+                    <div class="kpi"><span class="kpi-icon teal"><svg class="i"><use href="#i-ticket"/></svg></span><div><small>Lượt đặt thành công</small><strong x-text="stats.bookings_by_status.confirmed + stats.bookings_by_status.completed"></strong></div></div>
                 </div>
 
                 <div class="owner-grid">

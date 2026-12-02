@@ -19,36 +19,36 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $owner = User::factory()->create(['name' => 'Chủ sân Demo', 'email' => 'owner@sportbook.test', 'role' => Role::Owner]);
-        $customer = User::factory()->create(['name' => 'Khách Demo', 'email' => 'customer@sportbook.test', 'role' => Role::Customer, 'phone' => '0912345678']);
+        $customer = User::factory()->create(['name' => 'Khách Demo', 'email' => 'customer@sportbook.test', 'role' => Role::Customer]);
         User::factory()->create(['name' => 'Admin', 'email' => 'admin@sportbook.test', 'role' => Role::Admin]);
 
         $venues = [
             [
-                'name' => 'Sân bóng Hoàng Mai Arena', 'address' => '128 Lĩnh Nam', 'district' => 'Hoàng Mai', 'phone' => '0904 128 128',
+                'name' => 'Sân bóng Hoàng Mai Arena', 'address' => 'Đường Lĩnh Nam', 'district' => 'Hoàng Mai',
                 'description' => 'Cụm 3 sân bóng đá 5 người cỏ nhân tạo thế hệ mới, hệ thống đèn LED chiếu sáng đủ chuẩn đá tối. Có khu ghế chờ có mái che, phòng thay đồ và bãi gửi xe máy miễn phí.',
                 'amenities' => ['parking', 'water', 'locker_room', 'lighting', 'equipment_rental'],
                 'sport' => SportType::Football5, 'base' => 300000, 'peak' => 450000,
             ],
             [
-                'name' => 'Sân bóng Mỹ Đình Xanh', 'address' => '15 Lê Đức Thọ', 'district' => 'Nam Từ Liêm', 'phone' => '0912 015 015',
+                'name' => 'Sân bóng Mỹ Đình Xanh', 'address' => 'Phố Lê Đức Thọ', 'district' => 'Nam Từ Liêm',
                 'description' => 'Sân bóng đá 7 người kích thước chuẩn, mặt cỏ được thay mới năm 2026. Nhận tổ chức giải phong trào, có trọng tài theo yêu cầu.',
                 'amenities' => ['parking', 'water', 'locker_room', 'lighting', 'referee', 'canteen'],
                 'sport' => SportType::Football7, 'base' => 500000, 'peak' => 700000,
             ],
             [
-                'name' => 'Cầu lông Cầu Giấy Club', 'address' => '36 Trần Thái Tông', 'district' => 'Cầu Giấy', 'phone' => '0983 036 036',
+                'name' => 'Cầu lông Cầu Giấy Club', 'address' => 'Phố Trần Thái Tông', 'district' => 'Cầu Giấy',
                 'description' => 'Nhà thi đấu trong nhà, thảm PVC chống trơn, trần cao 9m, không bị gió. Cho thuê vợt và bán cầu tại chỗ.',
                 'amenities' => ['parking', 'water', 'locker_room', 'wifi', 'equipment_rental'],
                 'sport' => SportType::Badminton, 'base' => 80000, 'peak' => 120000,
             ],
             [
-                'name' => 'Pickleball Thanh Xuân', 'address' => '210 Nguyễn Trãi', 'district' => 'Thanh Xuân', 'phone' => '0936 210 210',
+                'name' => 'Pickleball Thanh Xuân', 'address' => 'Đường Nguyễn Trãi', 'district' => 'Thanh Xuân',
                 'description' => 'Sân pickleball ngoài trời mặt acrylic tiêu chuẩn thi đấu, có mái che nắng mưa. Phù hợp người mới chơi, có lớp hướng dẫn cuối tuần.',
                 'amenities' => ['parking', 'water', 'lighting', 'equipment_rental', 'canteen'],
                 'sport' => SportType::Pickleball, 'base' => 150000, 'peak' => 220000,
             ],
             [
-                'name' => 'Tennis Hồ Tây', 'address' => '45 Quảng An', 'district' => 'Tây Hồ', 'phone' => '0977 045 045',
+                'name' => 'Tennis Hồ Tây', 'address' => 'Phố Quảng An', 'district' => 'Tây Hồ',
                 'description' => 'Sân tennis mặt cứng ven Hồ Tây, không gian thoáng mát. Có huấn luyện viên kèm 1-1 và dịch vụ nhặt bóng.',
                 'amenities' => ['parking', 'water', 'locker_room', 'lighting', 'wifi'],
                 'sport' => SportType::Tennis, 'base' => 200000, 'peak' => 300000,
@@ -89,7 +89,6 @@ class DatabaseSeeder extends Seeder
         $customers = collect($names)->map(fn ($name, $i) => User::factory()->create([
             'name' => $name,
             'email' => 'khach'.($i + 1).'@sportbook.test',
-            'phone' => '09'.str_pad((string) mt_rand(0, 99999999), 8, '0', STR_PAD_LEFT),
         ]));
 
         $starts = ['06:00', '08:00', '15:30', '17:00', '18:30', '20:00', '21:30'];

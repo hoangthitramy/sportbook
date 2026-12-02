@@ -113,6 +113,7 @@ function app() {
 
         // Tìm sân
         filters: { q: '', sport_type: '', district: '' },
+        homeSport: '',
         allVenues: [],
         venues: [],
 
@@ -424,6 +425,13 @@ function app() {
                 label,
                 count: this.allVenues.filter((v) => (v.courts || []).some((c) => c.sport_type === key)).length,
             }));
+        },
+
+        get homeVenues() {
+            const list = this.homeSport
+                ? this.allVenues.filter((v) => (v.courts || []).some((c) => c.sport_type === this.homeSport))
+                : this.allVenues;
+            return list.slice(0, 4);
         },
 
         goSearch() {

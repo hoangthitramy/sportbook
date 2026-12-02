@@ -40,18 +40,19 @@
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.1/cdn.min.js"></script>
 </head>
-<body x-data="app()" x-init="init()" :class="{ 'menu-open': menuOpen }">
+<body x-data="app()" x-init="init()" :class="{ 'menu-open': menuOpen, 'is-home': route === 'home' }">
 @include('partials.icons')
 
 {{-- ============================== HEADER ============================== --}}
-<header class="topbar">
-    <div class="container topbar-inner">
+<header class="topbar nav">
+    <div class="container wrap topbar-inner">
+        <a class="skip-link" href="#main" @click.prevent="document.getElementById('main').focus()">Bỏ qua, tới nội dung chính</a>
         <a href="#/" class="brand" @click="menuOpen = false" aria-label="SportBook – trang chủ">
             <img src="{{ asset('images/logo-mark.svg') }}" alt="" width="34" height="34">
             <span>Sport<b>Book</b></span>
         </a>
 
-        <nav class="nav" :class="{ open: menuOpen }">
+        <nav class="nav-menu" id="site-nav" :class="{ open: menuOpen }" aria-label="Điều hướng chính">
             <a href="#/venues" :class="{ active: ['venues', 'venue'].includes(route) }" @click="menuOpen = false">
                 <svg class="i"><use href="#i-search"/></svg>Tìm sân
             </a>
@@ -80,7 +81,7 @@
         <div class="topbar-actions">
             <template x-if="user">
                 <div class="user-menu" @click.outside="userMenu = false">
-                    <button class="avatar-btn" @click="userMenu = !userMenu" :aria-expanded="userMenu">
+                    <button class="avatar-btn" @click="userMenu = !userMenu" :aria-expanded="userMenu.toString()" aria-label="Tài khoản">
                         <span class="avatar" x-text="initials(user.name)"></span>
                         <span class="avatar-name" x-text="user.name"></span>
                         <svg class="i sm"><use href="#i-chevron-down"/></svg>
@@ -102,151 +103,159 @@
             </template>
             <template x-if="!user">
                 <div class="auth-links">
-                    <a href="#/login" class="btn btn-ghost btn-sm hide-sm">Đăng nhập</a>
-                    <a href="#/register" class="btn btn-primary btn-sm">Đăng ký</a>
+                    <a href="#/login" class="btn btn-ghost hide-sm">Đăng nhập</a>
+                    <a href="#/register" class="btn btn-primary">Đăng ký</a>
                 </div>
             </template>
-            <button class="menu-btn" @click="menuOpen = !menuOpen" aria-label="Mở menu">
+            <button class="menu-btn" type="button" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="site-nav" aria-label="Menu">
                 <svg class="i"><use :href="menuOpen ? '#i-x' : '#i-menu'"/></svg>
             </button>
         </div>
     </div>
 </header>
 
-<main id="main" x-cloak>
+<main id="main" tabindex="-1" x-cloak>
 
-{{-- ============================== TRANG CHỦ ============================== --}}
-<section x-show="route === 'home'" class="page-home">
-    <div class="hero">
-        <div class="container hero-inner">
-            <div class="hero-copy">
-                <span class="eyebrow"><span class="pulse-dot"></span>Lịch sân cập nhật theo thời gian thực</span>
-                <h1>Đặt sân thể thao<br><span class="text-brand">trong 30 giây</span></h1>
-                <p class="lead">Xem giờ trống của sân bóng đá mini, cầu lông, pickleball, tennis quanh bạn. Chọn giờ, đặt cọc online, không cần gọi điện hỏi từng sân.</p>
+{{-- ============================== TRANG CHỦ ==============================
+     Bốn màn hình: giới thiệu → sân theo môn → cách đặt sân → (phần kết nằm trong footer) --}}
+<section x-show="route === 'home'" class="home-hero" data-enter>
+    <div class="container wrap">
+      <div class="hero-text hero-inner grid-12">
+        <div class="hero-copy">
+            <h1>Đặt sân thể thao ở Hà Nội, <span class="text-brand">xem giờ trống ngay</span></h1>
+            <p class="lead">Sân bóng đá mini, cầu lông, pickleball và tennis. Chọn giờ còn trống trên lịch 30 phút, giữ chỗ 10 phút và đặt cọc 30% qua VNPay.</p>
 
-                <form class="hero-search" @submit.prevent="goSearch()">
-                    <label class="field-icon">
-                        <svg class="i"><use href="#i-search"/></svg>
-                        <input type="search" placeholder="Tên sân, ví dụ: Mỹ Đình" x-model="filters.q" aria-label="Tên sân">
-                    </label>
-                    <label class="field-icon">
-                        <svg class="i"><use href="#i-pin"/></svg>
-                        <select x-model="filters.district" aria-label="Khu vực">
-                            <option value="">Tất cả khu vực</option>
+            <form class="hero-search" @submit.prevent="goSearch()">
+                <label class="field">
+                    <span>Tên sân</span>
+                    <span class="field-icon">
+                        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+                        <input type="search" placeholder="Ví dụ: Mỹ Đình" x-model="filters.q">
+                    </span>
+                </label>
+                <label class="field">
+                    <span>Khu vực</span>
+                    <span class="field-icon">
+                        <svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>
+                        <select x-model="filters.district">
+                            <option value="">Tất cả quận</option>
                             <template x-for="d in districts" :key="d"><option :value="d" x-text="d"></option></template>
                         </select>
-                    </label>
-                    <button class="btn btn-primary btn-lg">Tìm sân</button>
-                </form>
+                    </span>
+                </label>
+                <button class="btn btn-primary btn-lg">Tìm sân</button>
+            </form>
 
-                <ul class="hero-stats" x-show="allVenues.length">
-                    <li><strong x-text="allVenues.length"></strong><span>cụm sân</span></li>
-                    <li><strong x-text="totalCourts"></strong><span>sân con</span></li>
-                    <li><strong x-text="districts.length"></strong><span>quận</span></li>
-                    <li><strong x-text="sportsAvailable.length"></strong><span>môn thể thao</span></li>
-                </ul>
-            </div>
+            <ul class="hero-stats" aria-label="Số liệu hiện có" x-show="allVenues.length">
+                <li><strong x-text="allVenues.length"></strong><span>cụm sân</span></li>
+                <li><strong x-text="totalCourts"></strong><span>sân con</span></li>
+                <li><strong x-text="districts.length"></strong><span>quận</span></li>
+                <li><strong x-text="sportsAvailable.length"></strong><span>môn thể thao</span></li>
+            </ul>
+        </div>
 
-            <div class="hero-visual" aria-hidden="true">
-                <div class="mock-card">
-                    <div class="mock-head">
-                        <div class="mock-art" x-html="courtArt('football_5', 1)"></div>
-                        <div>
-                            <strong>Sân bóng Hoàng Mai Arena</strong>
-                            <small>Sân 1 · Bóng đá 5 người</small>
-                        </div>
+        <div class="hero-visual" role="img" aria-label="Lịch sân Hoàng Mai Arena: khung 18:00 đến 19:30 được giữ chỗ, tổng 675.000đ">
+            <div class="mock-card" data-ui>
+                <div class="mock-head">
+                    <div class="mock-art" x-html="courtArt('football_5', 1)"></div>
+                    <div>
+                        <strong>Sân bóng Hoàng Mai Arena</strong>
+                        <small>Sân 1 · Bóng đá 5 người</small>
                     </div>
-                    <div class="mock-days">
-                        <span>T2<b>8</b></span><span class="on">T3<b>9</b></span><span>T4<b>10</b></span><span>T5<b>11</b></span><span>T6<b>12</b></span>
-                    </div>
-                    <div class="mock-slots">
-                        <span class="busy">16:00</span><span>16:30</span><span class="busy">17:00</span><span class="busy">17:30</span>
-                        <span class="sel">18:00</span><span class="sel">18:30</span><span class="sel">19:00</span><span>19:30</span>
-                        <span>20:00</span><span class="busy">20:30</span><span>21:00</span><span>21:30</span>
-                    </div>
-                    <div class="mock-total">
-                        <span>18:00 – 19:30</span>
-                        <strong>675.000đ</strong>
-                    </div>
+                    <span class="mock-live">Trực tiếp</span>
                 </div>
-                <div class="mock-toast">
+                <div class="mock-days">
+                    <span>T2<b>8</b></span><span class="on">T3<b>9</b></span><span>T4<b>10</b></span><span>T5<b>11</b></span><span>T6<b>12</b></span>
+                </div>
+                <div class="mock-slots">
+                    <span class="busy">16:00</span><span>16:30</span><span class="busy">17:00</span><span class="busy">17:30</span>
+                    <span class="sel">18:00</span><span class="sel">18:30</span><span class="sel">19:00</span><span>19:30</span>
+                    <span>20:00</span><span class="busy">20:30</span><span>21:00</span><span>21:30</span>
+                </div>
+                <div class="mock-total">
+                    <span>18:00 – 19:30 · 1 giờ 30 phút</span>
+                    <strong>675.000đ</strong>
+                </div>
+                <div class="mock-confirm">
                     <svg class="i"><use href="#i-check-circle"/></svg>
-                    <div><strong>Đã giữ chỗ!</strong><small>Đặt cọc trong 10 phút</small></div>
+                    <div><strong>Đã giữ chỗ</strong><small>Đặt cọc 203.000đ trong 10 phút</small></div>
                 </div>
             </div>
         </div>
     </div>
+</div>
+</section>
 
-    <div class="container section">
+<section x-show="route === 'home'" class="home-section" id="san-theo-mon">
+    <div class="container wrap">
         <div class="section-head">
-            <h2>Chọn môn bạn chơi</h2>
+            <h2>Sân theo môn thể thao</h2>
+            <a href="#/venues" class="btn btn-ghost"><span x-text="'Xem cả ' + allVenues.length + ' cụm sân'"></span> <svg class="i sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </div>
-        <div class="sport-grid">
-            <template x-for="s in sportCards" :key="s.key">
-                <a class="sport-card" :href="'#/venues?sport=' + s.key" :class="'sport-' + s.key">
-                    <span class="sport-icon"><svg class="i"><use :href="'#i-' + sportIcon(s.key)"/></svg></span>
-                    <strong x-text="s.label"></strong>
-                    <small x-text="s.count ? s.count + ' cụm sân' : 'Sắp có'"></small>
-                </a>
+        <label class="field sport-select">
+            <span>Môn thể thao</span>
+            <select x-model="homeSport">
+                <option value="">Tất cả các môn</option>
+                <template x-for="s in sportCards.filter(x => x.count)" :key="s.key"><option :value="s.key" x-text="s.label"></option></template>
+            </select>
+        </label>
+        <div class="chip-row" role="group" aria-label="Lọc theo môn">
+            <button class="chip-toggle" :class="{ on: !homeSport }" @click="homeSport = ''">Tất cả</button>
+            <template x-for="s in sportCards.filter(x => x.count)" :key="s.key">
+                <button class="chip-toggle" :class="{ on: homeSport === s.key }" @click="homeSport = s.key">
+                    <svg class="i sm" aria-hidden="true"><use :href="'#i-' + sportIcon(s.key)"/></svg><span x-text="s.label"></span>
+                </button>
             </template>
         </div>
-    </div>
-
-    <div class="container section">
-        <div class="section-head">
-            <h2>Sân nổi bật</h2>
-            <a href="#/venues" class="link-more">Xem tất cả <svg class="i sm"><use href="#i-arrow-right"/></svg></a>
-        </div>
-        <div class="venue-grid">
+        <div class="venue-grid home-venues">
             <template x-for="n in (loading.venues && !allVenues.length ? 3 : 0)" :key="'sk' + n"><div class="venue-card skeleton"></div></template>
-            <template x-for="v in allVenues.slice(0, 6)" :key="v.id">
+            <template x-for="v in homeVenues" :key="v.id">
                 @include('partials.venue-card')
             </template>
         </div>
     </div>
+</section>
 
-    <div class="container section">
-        <div class="section-head center">
-            <h2>Đặt sân chỉ với 3 bước</h2>
-            <p class="muted">Không cần gọi điện, không lo trùng lịch.</p>
+<section x-show="route === 'home'" class="home-section home-steps" id="cach-dat-san">
+    <div class="container wrap steps-split grid-12">
+        <div>
+            <h2>Đặt sân trong ba bước</h2>
+            <p class="section-lead">Không gọi điện, không ghi sổ. Lịch cập nhật ngay khi có người đặt.</p>
+            <ol class="steps">
+                <li class="step">
+                    <h3><span class="step-icon"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg></span>Chọn sân và khung giờ</h3>
+                    <p>Lịch chia ô 30 phút, giờ vàng tô màu riêng, giá hiện trên từng ô.</p>
+                </li>
+                <li class="step">
+                    <h3><span class="step-icon"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg></span>Giữ chỗ sân và đặt cọc</h3>
+                    <p>Giờ bạn chọn được giữ <span x-text="policy.holdMinutes"></span> phút để đặt cọc <span x-text="Math.round(policy.depositRatio * 100) + '%'"></span> qua VNPay.</p>
+                </li>
+                <li class="step">
+                    <h3><span class="step-icon"><svg class="i" aria-hidden="true"><use href="#i-ticket"/></svg></span>Nhận vé và ra sân</h3>
+                    <p>Trả phần còn lại tại sân. Hủy trước <span x-text="policy.freeCancelHours"></span> giờ được hoàn toàn bộ tiền cọc.</p>
+                </li>
+            </ol>
+            <a href="#/venues" class="btn btn-primary btn-lg">Tìm sân</a>
         </div>
-        <div class="steps">
-            <div class="step">
-                <span class="step-no">1</span>
-                <span class="step-icon"><svg class="i"><use href="#i-calendar"/></svg></span>
-                <h3>Chọn sân và giờ</h3>
-                <p>Lịch trống chia theo từng 30 phút, giá giờ vàng hiển thị rõ ràng. Giờ nào vừa có người đặt sẽ cập nhật ngay.</p>
-            </div>
-            <div class="step">
-                <span class="step-no">2</span>
-                <span class="step-icon"><svg class="i"><use href="#i-wallet"/></svg></span>
-                <h3>Giữ chỗ và đặt cọc</h3>
-                <p>Hệ thống giữ chỗ cho bạn <b x-text="policy.holdMinutes + ' phút'"></b>. Đặt cọc <b x-text="Math.round(policy.depositRatio * 100) + '%'"></b> qua VNPay là sân thuộc về bạn.</p>
-            </div>
-            <div class="step">
-                <span class="step-no">3</span>
-                <span class="step-icon"><svg class="i"><use href="#i-football"/></svg></span>
-                <h3>Đến sân và chơi</h3>
-                <p>Trả phần còn lại tại sân. Bận đột xuất? Hủy trước <b x-text="policy.freeCancelHours + ' giờ'"></b> được hoàn lại toàn bộ tiền cọc.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="container section">
-        <div class="owner-cta">
-            <div>
-                <span class="eyebrow light"><svg class="i sm"><use href="#i-store"/></svg>Dành cho chủ sân</span>
-                <h2>Quản lý sân không cần sổ tay</h2>
-                <ul class="check-list">
-                    <li><svg class="i"><use href="#i-check"/></svg>Không còn trùng lịch, khách tự đặt và đặt cọc online</li>
-                    <li><svg class="i"><use href="#i-check"/></svg>Cài giá giờ vàng, giá cuối tuần cho từng sân</li>
-                    <li><svg class="i"><use href="#i-check"/></svg>Theo dõi doanh thu và tỷ lệ lấp đầy mỗi ngày</li>
-                </ul>
-                <a href="#/register?role=owner" class="btn btn-white btn-lg">Đăng ký chủ sân miễn phí</a>
-            </div>
-            <div class="owner-cta-art" aria-hidden="true">
-                <div class="mini-stat"><small>Doanh thu tháng</small><strong>86.400.000đ</strong><span class="up">+12%</span></div>
-                <div class="mini-bars"><i style="height:40%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:95%"></i><i style="height:75%"></i></div>
+        <div class="steps-visual" role="img" aria-label="Vé đặt sân cầu lông: Sân 2, 19:00 đến 21:00, đã trả cọc 72.000đ">
+            <div class="ticket mini-ticket" data-ui>
+                <div class="ticket-top">
+                    <div class="ticket-art" x-html="courtArt('badminton', 7)"></div>
+                    <div><small>Mã đặt sân</small><strong class="code">SB261209KXQ4TM</strong></div>
+                </div>
+                <div class="ticket-body">
+                    <strong class="mini-title">Cầu lông Cầu Giấy Club</strong>
+                    <div class="ticket-grid">
+                        <div><small>Sân</small><strong>Sân 2</strong></div>
+                        <div><small>Ngày</small><strong>9/12</strong></div>
+                        <div><small>Giờ</small><strong>19:00 – 21:00</strong></div>
+                    </div>
+                </div>
+                <div class="ticket-cut"></div>
+                <div class="ticket-foot">
+                    <div class="kv-row"><span>Tiền cọc · đã trả</span><span>72.000đ</span></div>
+                    <div class="kv-row total"><span>Trả tại sân</span><strong>168.000đ</strong></div>
+                </div>
             </div>
         </div>
     </div>
@@ -255,21 +264,26 @@
 {{-- ============================== DANH SÁCH SÂN ============================== --}}
 <section x-show="route === 'venues'" class="container page">
     <div class="page-head">
-        <h1>Tìm sân</h1>
-        <p class="muted" x-text="loading.venues ? 'Đang tải…' : venues.length + ' cụm sân phù hợp'"></p>
+        <h1>Tìm sân thể thao ở Hà Nội</h1>
     </div>
 
     <form class="filter-bar" @submit.prevent="applyFilters()">
-        <label class="field-icon grow">
-            <svg class="i"><use href="#i-search"/></svg>
-            <input type="search" placeholder="Tên sân…" x-model="filters.q" @input.debounce.400ms="applyFilters()">
+        <label class="field grow">
+            <span>Tên sân</span>
+            <span class="field-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+                <input type="search" placeholder="Ví dụ: Mỹ Đình" x-model="filters.q" @input.debounce.400ms="applyFilters()">
+            </span>
         </label>
-        <label class="field-icon">
-            <svg class="i"><use href="#i-pin"/></svg>
-            <select x-model="filters.district" @change="applyFilters()">
-                <option value="">Tất cả khu vực</option>
-                <template x-for="d in districts" :key="d"><option :value="d" x-text="d"></option></template>
-            </select>
+        <label class="field">
+            <span>Khu vực</span>
+            <span class="field-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>
+                <select x-model="filters.district" @change="applyFilters()">
+                    <option value="">Tất cả quận</option>
+                    <template x-for="d in districts" :key="d"><option :value="d" x-text="d"></option></template>
+                </select>
+            </span>
         </label>
     </form>
     <div class="chip-row">
@@ -281,6 +295,7 @@
         </template>
     </div>
 
+    <h2 class="results-title" x-text="loading.venues ? 'Đang tải…' : venues.length + ' cụm sân phù hợp'"></h2>
     <div class="venue-grid">
         <template x-for="n in (loading.venues && !venues.length ? 6 : 0)" :key="'sk' + n"><div class="venue-card skeleton"></div></template>
         <template x-for="v in venues" :key="v.id">
@@ -394,15 +409,15 @@
                     <div class="card">
                         <h2>Bảng giá</h2>
                         <div class="table-wrap">
-                            <table class="table">
+                            <table class="table price-table">
                                 <thead><tr><th>Sân</th><th>Giá thường</th><th>Ngày thường</th><th>Cuối tuần</th></tr></thead>
                                 <tbody>
                                 <template x-for="c in venue.courts" :key="c.id">
                                     <tr>
                                         <td><strong x-text="c.name"></strong><br><small class="muted" x-text="SPORTS[c.sport_type]"></small></td>
-                                        <td x-text="money(c.base_price_per_hour) + '/h'"></td>
-                                        <td x-html="ruleText(c, 'weekday')"></td>
-                                        <td x-html="ruleText(c, 'weekend')"></td>
+                                        <td data-label="Giá thường" x-text="money(c.base_price_per_hour) + '/h'"></td>
+                                        <td data-label="Ngày thường" x-html="ruleText(c, 'weekday')"></td>
+                                        <td data-label="Cuối tuần" x-html="ruleText(c, 'weekend')"></td>
                                     </tr>
                                 </template>
                                 </tbody>
@@ -674,7 +689,7 @@
     </div>
     <div class="auth-form-wrap">
         <div class="auth-box">
-            <h1 x-text="route === 'login' ? 'Chào mừng trở lại' : 'Tạo tài khoản'"></h1>
+            <h1 x-text="route === 'login' ? 'Đăng nhập để đặt sân' : 'Tạo tài khoản đặt sân'"></h1>
             <p class="muted" x-show="route === 'login'">Đăng nhập để đặt sân và quản lý đơn của bạn.</p>
             <p class="muted" x-show="route === 'register'">Miễn phí, chỉ mất chưa đến một phút.</p>
 
@@ -734,7 +749,7 @@
         <h1 x-text="paymentResult?.success ? 'Thanh toán thành công' : 'Thanh toán chưa thành công'"></h1>
         <p class="muted" x-text="paymentMessage()"></p>
         <div class="result-actions">
-            <a class="btn btn-primary" x-show="paymentResult?.booking_id" :href="'#/booking/' + paymentResult?.booking_id">Xem đơn đặt sân</a>
+            <a class="btn btn-primary" x-show="paymentResult?.booking_id" :href="paymentResult?.booking_id ? '#/booking/' + paymentResult.booking_id : '#/bookings'">Xem đơn đặt sân</a>
             <a class="btn btn-ghost" href="#/">Về trang chủ</a>
         </div>
     </div>
@@ -752,32 +767,52 @@
 
 </main>
 
-{{-- ============================== FOOTER ============================== --}}
-<footer class="footer" x-show="!['login', 'register'].includes(route)" x-cloak>
-    <div class="container footer-inner">
-        <div class="footer-brand">
-            <a href="#/" class="brand"><img src="{{ asset('images/logo-mark.svg') }}" alt="" width="30" height="30"><span>Sport<b>Book</b></span></a>
-            <p>Nền tảng đặt sân thể thao online: xem giờ trống theo thời gian thực, đặt cọc an toàn, quản lý sân dễ dàng.</p>
+{{-- ============================== FOOTER (trang chủ: kèm phần kết cho chủ sân) ============================== --}}
+<footer class="footer" :class="{ closing: route === 'home' }" x-show="!['login', 'register'].includes(route)" x-cloak>
+    <div class="container wrap footer-wrap">
+        <div class="closing-cta grid-12" x-show="route === 'home'">
+            <div>
+                <h2>Phần mềm quản lý cho chủ sân</h2>
+                <p class="section-lead">Đăng sân, cài giá giờ vàng và theo dõi doanh thu mỗi ngày. Khách tự đặt và đặt cọc, không còn trùng lịch.</p>
+                <ul class="closing-points">
+                    <li><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Lịch đặt theo ngày, kèm số điện thoại của khách</span></li>
+                    <li><svg class="i" aria-hidden="true"><use href="#i-percent"/></svg><span>Giá riêng cho giờ vàng và cuối tuần</span></li>
+                    <li><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>Doanh thu, tiền cọc và tỷ lệ lấp đầy theo ngày</span></li>
+                </ul>
+                <a href="#/register?role=owner" class="btn btn-primary btn-lg">Đăng ký chủ sân</a>
+            </div>
+            <div class="dash-mock" data-ui role="img" aria-label="Trang quản lý của chủ sân: doanh thu, lượt đặt và tỷ lệ lấp đầy trong tuần">
+                <div class="dash-mock-head"><strong>Tổng quan tuần này</strong><span>Sân bóng Hoàng Mai Arena</span></div>
+                <div class="dash-kpis">
+                    <div><small>Doanh thu</small><strong>21,6tr</strong></div>
+                    <div><small>Lượt đặt</small><strong>48</strong></div>
+                    <div><small>Lấp đầy</small><strong>31%</strong></div>
+                </div>
+                <div class="dash-bars"><i style="height:52%"></i><i style="height:61%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:83%"></i><i style="height:100%"></i><i style="height:92%"></i></div>
+                <div class="dash-days"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
+                <div class="dash-rows">
+                    <div><span>18:00 – 19:30 · Sân 1</span><strong>Đã xác nhận</strong></div>
+                    <div><span>19:30 – 21:00 · Sân 3</span><strong>Chờ đặt cọc</strong></div>
+                </div>
+            </div>
         </div>
-        <div>
-            <h4>Khám phá</h4>
-            <a href="#/venues">Tìm sân</a>
-            <template x-for="(label, key) in SPORTS" :key="key"><a :href="'#/venues?sport=' + key" x-text="'Sân ' + label.toLowerCase()"></a></template>
+        <div class="footer-base">
+        <div class="footer-inner grid-12">
+            <div class="footer-brand">
+                <a href="#/" class="brand"><img src="{{ asset('images/logo-mark.svg') }}" alt="" width="30" height="30"><span>Sport<b>Book</b></span></a>
+                <p>Đặt sân thể thao ở Hà Nội: giờ trống theo thời gian thực, đặt cọc qua VNPay.</p>
+            </div>
+            <nav class="footer-links" aria-label="Liên kết cuối trang">
+                <div><h3>Người chơi</h3><a href="#/venues">Tìm sân</a><a href="#/bookings">Đơn của tôi</a></div>
+                <div><h3>Chủ sân</h3><a href="#/register?role=owner">Đăng ký chủ sân</a><a href="#/owner">Trang quản lý</a></div>
+                <div><h3>Lập trình viên</h3><a href="/docs/api" target="_blank" rel="noopener">Tài liệu API</a><a :href="SPORTBOOK.repoUrl" target="_blank" rel="noopener">Mã nguồn</a></div>
+            </nav>
         </div>
-        <div>
-            <h4>Chủ sân</h4>
-            <a href="#/register?role=owner">Đăng ký chủ sân</a>
-            <a href="#/owner">Trang quản lý</a>
+        <div class="footer-bottom">
+            <span>© 2026 SportBook</span>
+            <span>Laravel · Node.js · Socket.IO · VNPay</span>
         </div>
-        <div>
-            <h4>Dành cho lập trình viên</h4>
-            <a href="/docs/api" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-code"/></svg>Tài liệu API</a>
-            <a :href="SPORTBOOK.repoUrl" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-github"/></svg>Mã nguồn</a>
         </div>
-    </div>
-    <div class="container footer-bottom">
-        <span>© 2026 SportBook</span>
-        <span>Laravel · Node.js · Socket.IO · VNPay</span>
     </div>
 </footer>
 
