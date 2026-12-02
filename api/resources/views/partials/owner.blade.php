@@ -89,10 +89,13 @@
                 <button class="icon-btn" @click="shiftOwnerDate(1)" aria-label="Ngày sau"><svg class="i"><use href="#i-chevron-right"/></svg></button>
                 <button class="btn btn-ghost btn-sm" @click="ownerDate = today(); loadOwnerBookings()">Hôm nay</button>
             </div>
-            <select x-model="ownerVenueFilter" @change="loadOwnerBookings()" class="w-auto">
-                <option value="">Tất cả cụm sân</option>
-                <template x-for="v in ownerVenues" :key="v.id"><option :value="v.id" x-text="v.name"></option></template>
-            </select>
+            <div class="btn-row">
+                <select x-model="ownerVenueFilter" @change="loadOwnerBookings()" class="w-auto" aria-label="Lọc theo cụm sân">
+                    <option value="">Tất cả cụm sân</option>
+                    <template x-for="v in ownerVenues" :key="v.id"><option :value="v.id" x-text="v.name"></option></template>
+                </select>
+                <button class="btn btn-primary" @click="openWalkIn()" :disabled="!ownerVenues.length"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Đặt hộ khách</button>
+            </div>
         </div>
 
         <div class="card">
@@ -102,16 +105,17 @@
             </div>
             <div class="table-wrap" x-show="ownerBookings.length">
                 <table class="table">
-                    <thead><tr><th>Giờ</th><th>Sân</th><th>Khách hàng</th><th>Mã</th><th>Trạng thái</th><th class="num">Tổng tiền</th></tr></thead>
+                    <thead><tr><th>Giờ</th><th>Sân</th><th>Khách hàng</th><th>Mã</th><th>Trạng thái</th><th class="num">Tổng tiền</th><th></th></tr></thead>
                     <tbody>
                     <template x-for="b in ownerBookings" :key="b.id">
-                        <tr>
+                        <tr class="clickable" @click="openOwnerBooking(b)">
                             <td><strong x-text="fmtTime(b.starts_at) + '–' + fmtTime(b.ends_at)"></strong></td>
                             <td><span x-text="b.court?.name"></span><br><small class="muted" x-text="b.venue?.name"></small></td>
-                            <td><span x-text="b.customer?.name"></span><br><a class="small" :href="'tel:' + (b.customer?.phone || '').replace(/\s/g, '')" x-text="b.customer?.phone || ''"></a></td>
+                            <td><span x-text="b.customer?.name"></span> <span class="badge info" x-show="b.channel === 'walk_in'">Tại quầy</span><br><small class="muted" x-text="b.customer?.phone || ''"></small></td>
                             <td class="mono small" x-text="b.code"></td>
                             <td><span class="badge" :class="STATUS[b.status].tone" x-text="STATUS[b.status].label"></span></td>
                             <td class="num" x-text="money(b.total_price)"></td>
+                            <td class="actions"><button class="btn btn-ghost btn-sm" @click.stop="openOwnerBooking(b)">Chi tiết</button></td>
                         </tr>
                     </template>
                     </tbody>
@@ -169,6 +173,7 @@
                                 </td>
                                 <td><span class="badge" :class="c.is_active ? 'ok' : 'muted'" x-text="c.is_active ? 'Mở' : 'Tạm đóng'"></span></td>
                                 <td class="actions">
+                                    <button class="icon-btn" @click="openCourtForm(c)" title="Sửa sân"><svg class="i sm"><use href="#i-edit"/></svg></button>
                                     <button class="icon-btn" @click="toggleCourt(c)" :title="c.is_active ? 'Tạm đóng sân' : 'Mở lại sân'"><svg class="i sm"><use :href="c.is_active ? '#i-pause' : '#i-play'"/></svg></button>
                                     <button class="icon-btn danger" @click="deleteCourt(c)" title="Xóa sân"><svg class="i sm"><use href="#i-trash"/></svg></button>
                                 </td>

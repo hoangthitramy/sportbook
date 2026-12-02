@@ -324,7 +324,7 @@ input[type="radio"], input[type="checkbox"] { width: auto; }
 .filter-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .filter-bar { align-items: flex-end; }
 .filter-bar .field.grow { flex: 1; min-width: 220px; }
-.filter-bar .field:not(.grow) { width: 240px; }
+.filter-bar .field:not(.grow) { width: 200px; }
 .results-title { font-size: 20px; font-weight: 700; margin: 4px 0 16px; }
 .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
 .chip-toggle { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-2); cursor: pointer; font-size: 13px; font-weight: 600; line-height: 1; color: var(--text); transition: background .15s, border-color .15s, color .15s; }
@@ -633,6 +633,17 @@ input[type="radio"], input[type="checkbox"] { width: auto; }
 .inline-form select { padding-right: 32px; }
 
 /* ---------- Hộp thoại ---------- */
+.modal-head h3 { margin-bottom: 6px; }
+.push-left { margin-right: auto; }
+.detail-kv { margin: 4px 0 0; }
+.detail-kv dd { text-align: left; }
+.detail-kv { grid-template-columns: 110px 1fr; }
+.owner-cancel { padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.table tr.clickable { cursor: pointer; }
+.free-courts { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--ok-bg); color: var(--ok-fg); font-size: 13px; }
+.free-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.free-names { color: var(--text-2); }
+.search-hint { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; margin: -2px 0 14px; }
 .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgb(8 15 11 / .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px; overflow-y: auto; }
 .modal { width: 100%; max-width: 420px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 26px; }
 .modal-lg { max-width: 620px; }

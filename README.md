@@ -28,16 +28,20 @@ Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Ngư�
 
 **Người chơi**
 - Tìm sân theo môn, khu vực, tên; xem tiện ích, bảng giá, chính sách của từng sân
+- **Tìm sân còn trống theo ngày, giờ, thời lượng** ("19:00 thứ Bảy, 1 giờ 30"): chỉ hiện cụm sân có sân trống trọn khung giờ, kèm giá đúng khung đó; bấm vào là trang sân đã chọn sẵn sân, ngày, giờ
 - Lịch 14 ngày chia ô 30 phút, giờ vàng tô màu riêng; bấm ô bắt đầu và ô kết thúc để chọn giờ
 - Lịch **tự cập nhật** khi người khác đặt hoặc hủy (Socket.IO); báo ngay nếu giờ đang chọn vừa bị đặt
 - Giữ chỗ 10 phút có đồng hồ đếm ngược, đặt cọc 30% qua VNPay, xem vé điện tử và tiến trình đơn
 - Hủy đơn: hệ thống báo trước số tiền được hoàn (hủy trước 24 giờ hoàn 100% cọc)
+- **Email** xác nhận khi đặt cọc xong và khi đơn bị hủy (gửi qua queue, sau khi transaction commit)
 - Quản lý tài khoản: sửa hồ sơ, đổi mật khẩu (tự đăng xuất các thiết bị khác)
 
 **Chủ sân**
 - Tổng quan: doanh thu, tiền cọc, tỷ lệ lấp đầy, biểu đồ doanh thu theo ngày, top sân
-- Lịch đặt theo ngày, lọc theo cụm sân, kèm thông tin liên hệ của khách
-- Thêm/sửa cụm sân (giờ mở cửa, tiện ích), thêm sân con, tạm đóng sân, cài khung giá giờ vàng và cuối tuần
+- Lịch đặt theo ngày, lọc theo cụm sân; bấm vào đơn để xem chi tiết
+- **Đặt hộ khách** gọi điện hoặc đến tại quầy: xác nhận ngay, trả tại sân, đi qua cùng cơ chế khóa với đặt online nên không bao giờ trùng giờ
+- **Hủy đơn** kèm lý do (khách được hoàn 100% cọc và nhận email); đánh dấu **khách không đến** sau giờ bắt đầu (cọc không hoàn, có trong thống kê)
+- Thêm/sửa/xóa cụm sân (giờ mở cửa, tiện ích), thêm/sửa sân con, tạm đóng sân, cài khung giá giờ vàng và cuối tuần
 
 **Giao diện**
 - Logo, favicon, bộ icon SVG và hình minh họa mặt sân vẽ bằng code, không phụ thuộc ảnh ngoài
@@ -45,6 +49,32 @@ Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Ngư�
 - Ảnh xem trước khi chia sẻ link (Open Graph), trang 404, trang kết quả thanh toán VNPay
 
 > `BOOKING_DEMO_PAYMENTS=true` bật lựa chọn *thanh toán thử* (`POST /api/bookings/{id}/demo-pay`) để demo khi chưa có tài khoản VNPay. Mặc định tắt.
+
+## Vòng đời một đơn đặt sân
+
+```
+            khách đặt online                         chủ sân đặt hộ (tại quầy)
+                  │                                             │
+                  ▼                                             │
+            ┌──────────┐  quá 10 phút chưa cọc   ┌─────────┐    │
+            │ PENDING  ├────────────────────────▶│ EXPIRED │    │
+            │ giữ chỗ  │                         └─────────┘    │
+            └────┬─────┘                                        │
+     đặt cọc     │ (VNPay IPN / demo)                           │
+                 ▼                                              ▼
+            ┌───────────┐  hết giờ đá (scheduler)  ┌───────────┐
+            │ CONFIRMED ├─────────────────────────▶│ COMPLETED │
+            └──┬─────┬──┘                          └─────┬─────┘
+   khách hủy / │     │ chủ sân đánh dấu sau giờ bắt đầu  │
+   chủ sân hủy │     └──────────────┬────────────────────┘
+               ▼                    ▼
+        ┌───────────┐         ┌─────────┐
+        │ CANCELLED │         │ NO_SHOW │   cọc không hoàn
+        └───────────┘         └─────────┘
+   khách hủy ≥24h trước: hoàn 100% cọc · sát giờ: không hoàn · chủ sân hủy: luôn hoàn 100%
+```
+
+Chỉ `PENDING` (còn hạn) và `CONFIRMED` chiếm chỗ trên lịch. Hủy đơn, đánh dấu không đến và xác nhận thanh toán qua IPN đều khóa dòng của đơn (`lockForUpdate`), nên hai thao tác không thể xử lý cùng một đơn cùng lúc.
 
 ## Kiến trúc
 
@@ -77,7 +107,10 @@ Nền tảng đặt sân bóng đá mini, cầu lông, pickleball, tennis. Ngư�
 | **Tiền về sau khi đã hết hạn giữ chỗ** | Đánh dấu `refund_required`, không xác nhận đè lên slot có thể đã thuộc người khác |
 | **Realtime không làm chậm hay hỏng việc đặt sân** | Gửi sự kiện qua queue job (retry 3 lần, `afterCommit`). Service realtime lỗi thì đặt sân vẫn thành công |
 | **Phân quyền** | 3 vai trò `customer` / `owner` / `admin`. Middleware `role:` kết hợp Policy (chủ sân chỉ sửa được sân của mình). Không cho tự đăng ký làm admin |
-| **Chính sách hủy** | Hủy trước giờ đá ≥ 24h thì hoàn 100% cọc, sát giờ thì không hoàn |
+| **Chính sách hủy** | Khách hủy trước giờ đá ≥ 24h thì hoàn 100% cọc, sát giờ thì không hoàn; chủ sân hủy thì khách luôn được hoàn 100% |
+| **Đặt online và đặt tại quầy cùng lúc** | Cả hai đi qua một hàm `reserve()` duy nhất có khóa dòng sân, nên đơn đặt hộ và đơn online không thể chồng giờ |
+| **Tìm sân trống nhanh** | Một truy vấn lấy mọi đơn đang chiếm chỗ giao với khung giờ cho tất cả sân ứng viên, phần còn lại tính trong bộ nhớ (không N+1) |
+| **Email không làm chậm hay hỏng giao dịch** | Notification `ShouldQueue` + `afterCommit()`: chỉ gửi khi transaction đã commit thành công |
 
 ## Deploy (bản demo trên Render)
 
@@ -150,6 +183,7 @@ Dữ liệu mẫu (`--seed`) gồm 5 cụm sân ở Hà Nội và khoảng 1.400
 |---|---|---|
 | POST | `/api/auth/register` · `/login` · `/logout` | Đăng ký / đăng nhập (Bearer token) |
 | GET | `/api/venues?city=&district=&sport_type=&q=` | Tìm cụm sân, có phân trang |
+| GET | `/api/venues?date=&start_time=&duration=` | Chỉ cụm sân còn sân trống trọn khung giờ, kèm `available_courts` và giá |
 | GET | `/api/courts/{id}/availability?date=` | Lịch trống theo slot 30 phút, kèm giá |
 | POST | `/api/bookings` | Đặt sân (giữ chỗ 10 phút) |
 | POST | `/api/bookings/{id}/pay` | Lấy link thanh toán cọc VNPay |
@@ -157,6 +191,8 @@ Dữ liệu mẫu (`--seed`) gồm 5 cụm sân ở Hà Nội và khoảng 1.400
 | GET | `/api/payments/vnpay/ipn` | Webhook VNPay |
 | CRUD | `/api/owner/venues`, `/courts`, `/price-rules` | Chủ sân quản lý sân và bảng giá |
 | GET | `/api/owner/stats?from=&to=` | Doanh thu (cả theo ngày), tỷ lệ lấp đầy, top sân |
+| POST | `/api/owner/bookings` | Chủ sân đặt hộ khách (xác nhận ngay, trả tại sân) |
+| POST | `/api/owner/bookings/{id}/cancel` · `/no-show` | Chủ sân hủy đơn (hoàn 100% cọc) · đánh dấu khách không đến |
 | PATCH · PUT | `/api/auth/me` · `/api/auth/password` | Sửa hồ sơ, đổi mật khẩu |
 
 Ví dụ đặt sân:
@@ -170,7 +206,7 @@ curl -X POST localhost:8000/api/bookings \
 ## Test
 
 ```bash
-cd api && php artisan test        # 28 test: đặt trùng, tính giá, hủy/hoàn cọc, chữ ký + IPN VNPay, phân quyền, tài khoản, thống kê
+cd api && php artisan test        # 35 test: đặt trùng, tính giá, hủy/hoàn cọc, chữ ký + IPN VNPay, đặt hộ, khách không đến, tìm sân trống, email, phân quyền, thống kê
 cd realtime && npm test           # 3 test: xác thực secret, phân room
 ```
 
@@ -179,6 +215,6 @@ CI (`.github/workflows/ci.yml`) chạy Pint (code style) và cả hai bộ test 
 ## Hướng phát triển
 
 - Dùng Redis cho cache, queue và giữ chỗ (`SET NX EX`)
-- Thông báo email/Zalo nhắc lịch trước giờ đá
+- Nhắc lịch qua email/Zalo trước giờ đá; gửi email thật qua SMTP (bản demo ghi email vào log)
 - Hoàn tiền tự động qua API refund của VNPay
 - Đánh giá sân, đặt lịch định kỳ (mỗi tuần)

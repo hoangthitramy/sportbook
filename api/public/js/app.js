@@ -25,6 +25,15 @@ const STATUS = {
     completed: { label: 'Hoàn thành', tone: 'info' },
     cancelled: { label: 'Đã hủy', tone: 'muted' },
     expired: { label: 'Hết hạn', tone: 'muted' },
+    no_show: { label: 'Không đến', tone: 'muted' },
+};
+
+/* Các mốc 30 phút từ 06:00 đến 22:30 cho ô chọn giờ */
+const TIMES = Array.from({ length: 34 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+const addMinutes = (hhmm, min) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    const t = h * 60 + m + min;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
 
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -112,7 +121,10 @@ function app() {
         loading: { venues: false, slots: false, bookings: false },
 
         // Tìm sân
-        filters: { q: '', sport_type: '', district: '' },
+        filters: { q: '', sport_type: '', district: '', date: '', start_time: '', duration: 90 },
+        TIMES,
+        durations: [{ v: 60, l: '1 giờ' }, { v: 90, l: '1 giờ 30' }, { v: 120, l: '2 giờ' }, { v: 180, l: '3 giờ' }],
+        preselect: null,
         homeSport: '',
         allVenues: [],
         venues: [],
@@ -162,6 +174,12 @@ function app() {
         ownerVenues: [],
         courtDrafts: {},
         venueModal: false,
+        ownerBooking: null,
+        cancelReason: '',
+        walkInModal: false,
+        walkIn: {},
+        courtModal: false,
+        courtForm: {},
         venueForm: { amenities: [] },
         ruleModal: false,
         ruleForm: { day_type: 'weekday' },
@@ -441,7 +459,13 @@ function app() {
         async loadVenues() {
             this.loading.venues = true;
             const params = new URLSearchParams({ per_page: 50 });
-            Object.entries(this.filters).forEach(([k, v]) => v && params.set(k, v));
+            const { date, start_time: start, duration, ...rest } = this.filters;
+            Object.entries(rest).forEach(([k, v]) => v && params.set(k, v));
+            if (this.timeSearch) {
+                params.set('date', date);
+                params.set('start_time', start);
+                params.set('duration', duration);
+            }
             try {
                 this.venues = (await this.api('GET', `/venues?${params}`)).data;
             } catch (e) {
@@ -458,8 +482,32 @@ function app() {
         },
 
         resetFilters() {
-            this.filters = { q: '', sport_type: '', district: '' };
+            this.filters = { q: '', sport_type: '', district: '', date: '', start_time: '', duration: 90 };
             this.applyFilters();
+        },
+
+        addMin(t, m) {
+            return t ? addMinutes(t, Number(m)) : '';
+        },
+
+        /** Tìm theo giờ chỉ khi đã chọn cả ngày và giờ bắt đầu. */
+        get timeSearch() {
+            return !!(this.filters.date && this.filters.start_time);
+        },
+
+        get searchTimes() {
+            const isToday = this.filters.date === this.today();
+            const now = new Date();
+            const cur = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            return TIMES.filter((t) => t <= '22:00' && (!isToday || t > cur));
+        },
+
+        /** Link tới trang sân; khi đang tìm theo giờ thì chọn sẵn sân, ngày và khung giờ. */
+        venueLink(v) {
+            if (!this.timeSearch || !v.available_courts?.length) return `#/venue/${v.id}`;
+            const { date, start_time: start, duration } = this.filters;
+            const qs = new URLSearchParams({ date, court: v.available_courts[0].id, start, end: addMinutes(start, Number(duration)) });
+            return `#/venue/${v.id}?${qs}`;
         },
 
         uniqueSports(courts) {
@@ -504,7 +552,20 @@ function app() {
             }
             this.setTitle(this.venue.name);
             this.clearSelection();
+
+            // Đến từ kết quả tìm theo giờ: chọn sẵn sân, ngày và khung giờ
+            const q = this.query;
+            if (q.court && this.venue.courts.some((c) => c.id === Number(q.court))) this.courtId = Number(q.court);
+            if (q.date && this.days.some((d) => d.value === q.date)) this.date = q.date;
             await this.loadSlots();
+            if (q.start && q.end) {
+                const i = this.slots.findIndex((x) => x.start === q.start);
+                const j = this.slots.findIndex((x) => x.end === q.end);
+                if (i >= 0 && j >= i && this.slots.slice(i, j + 1).every((x) => x.available)) {
+                    this.selStart = i;
+                    this.selEnd = j;
+                }
+            }
         },
 
         get currentCourt() {
@@ -724,7 +785,7 @@ function app() {
         },
 
         statusIcon(status) {
-            return { pending: 'clock', confirmed: 'check-circle', completed: 'check-circle', cancelled: 'x-circle', expired: 'alert' }[status];
+            return { pending: 'clock', confirmed: 'check-circle', completed: 'check-circle', cancelled: 'x-circle', expired: 'alert', no_show: 'alert' }[status];
         },
 
         statusTitle(b) {
@@ -732,8 +793,9 @@ function app() {
             return {
                 confirmed: 'Đặt sân thành công',
                 completed: 'Đã hoàn thành',
-                cancelled: 'Đơn đã được hủy',
+                cancelled: b.cancelled_by === 'owner' ? 'Chủ sân đã hủy đơn này' : 'Đơn đã được hủy',
                 expired: 'Đơn đã hết hạn',
+                no_show: 'Bạn đã không đến sân',
             }[b.status];
         },
 
@@ -742,7 +804,11 @@ function app() {
                 pending: 'Thanh toán tiền cọc trước khi hết giờ để giữ sân. Quá hạn, giờ này sẽ được nhả cho người khác.',
                 confirmed: `Hẹn gặp bạn lúc ${this.fmtTime(b.starts_at)}, ${this.fmtDateLong(ymd(new Date(b.starts_at)))}. Vui lòng đến trước 10 phút.`,
                 completed: 'Cảm ơn bạn đã chơi tại sân. Hẹn gặp lại!',
-                cancelled: b.refund_amount > 0 ? `Tiền cọc ${this.money(b.refund_amount)} sẽ được hoàn về tài khoản của bạn.` : 'Đơn hủy sát giờ nên không được hoàn cọc.',
+                cancelled: [
+                    b.cancelled_by === 'owner' && b.cancel_reason ? `Lý do: ${b.cancel_reason}.` : '',
+                    b.refund_amount > 0 ? `Tiền cọc ${this.money(b.refund_amount)} sẽ được hoàn về tài khoản của bạn.` : (b.paid_at ? 'Đơn hủy sát giờ nên không được hoàn cọc.' : 'Đơn chưa đặt cọc nên không có tiền hoàn.'),
+                ].filter(Boolean).join(' '),
+                no_show: 'Chủ sân đã ghi nhận bạn không đến theo lịch. Tiền cọc không được hoàn.',
                 expired: 'Bạn chưa đặt cọc trong thời gian giữ chỗ. Hãy đặt lại nếu giờ này vẫn còn trống.',
             }[b.status];
         },
@@ -756,7 +822,11 @@ function app() {
             }
             steps.push({ label: 'Đặt cọc', time: t(b.paid_at), state: b.paid_at ? 'done' : (b.status === 'pending' ? 'current' : 'todo') });
             if (b.status === 'cancelled') {
-                steps.push({ label: 'Đã hủy', time: t(b.cancelled_at), state: 'fail' });
+                steps.push({ label: b.cancelled_by === 'owner' ? 'Chủ sân hủy' : 'Đã hủy', time: t(b.cancelled_at), state: 'fail' });
+                return steps;
+            }
+            if (b.status === 'no_show') {
+                steps.push({ label: 'Không đến sân', time: `${this.fmtTime(b.starts_at)} · ${this.fmtDay(b.starts_at)}`, state: 'fail' });
                 return steps;
             }
             steps.push({ label: 'Ra sân', time: `${this.fmtTime(b.starts_at)} · ${this.fmtDay(b.starts_at)}`, state: b.status === 'completed' ? 'done' : (b.status === 'confirmed' ? 'current' : 'todo') });
@@ -980,6 +1050,118 @@ function app() {
             });
         },
 
+        /* ----- Xử lý đơn của chủ sân ----- */
+
+        openOwnerBooking(b) {
+            this.ownerBooking = b;
+            this.cancelReason = '';
+        },
+
+        canOwnerCancel(b) {
+            return ['pending', 'confirmed'].includes(b.status) && new Date(b.starts_at).getTime() > this.now;
+        },
+
+        canMarkNoShow(b) {
+            return ['confirmed', 'completed'].includes(b.status) && b.channel === 'online' && new Date(b.starts_at).getTime() <= this.now;
+        },
+
+        async ownerCancel() {
+            const b = this.ownerBooking;
+            if (!this.cancelReason.trim()) {
+                this.notify('Nhập lý do hủy để báo cho khách.', 'error');
+                return;
+            }
+            await this.run(async () => {
+                this.ownerBooking = (await this.api('POST', `/owner/bookings/${b.id}/cancel`, { reason: this.cancelReason.trim() })).data;
+                this.notify(b.paid_at ? `Đã hủy đơn ${b.code}. Khách được hoàn ${this.money(b.deposit_amount)}.` : `Đã hủy đơn ${b.code}.`);
+                this.loadOwnerBookings();
+                this.loadStats();
+            });
+        },
+
+        async ownerNoShow() {
+            const b = this.ownerBooking;
+            const ok = await this.confirm({
+                title: `Đánh dấu khách không đến?`,
+                message: `Đơn ${b.code} sẽ chuyển sang "Không đến". Tiền cọc ${this.money(b.deposit_amount)} không hoàn cho khách.`,
+                confirmText: 'Đánh dấu không đến',
+                danger: true,
+            });
+            if (!ok) return;
+            await this.run(async () => {
+                this.ownerBooking = (await this.api('POST', `/owner/bookings/${b.id}/no-show`)).data;
+                this.notify('Đã ghi nhận khách không đến.');
+                this.loadOwnerBookings();
+                this.loadStats();
+            });
+        },
+
+        openWalkIn() {
+            const v = this.ownerVenues.find((x) => String(x.id) === String(this.ownerVenueFilter)) || this.ownerVenues[0];
+            this.walkIn = {
+                venue_id: v?.id || '',
+                court_id: v?.courts.find((c) => c.is_active)?.id || '',
+                date: this.ownerDate < this.today() ? this.today() : this.ownerDate,
+                start_time: '18:00',
+                end_time: '19:30',
+                guest_name: '',
+                guest_phone: '',
+                note: '',
+            };
+            this.walkInModal = true;
+        },
+
+        get walkInCourts() {
+            return this.ownerVenues.find((v) => String(v.id) === String(this.walkIn.venue_id))?.courts.filter((c) => c.is_active) || [];
+        },
+
+        async saveWalkIn() {
+            const { venue_id, ...body } = this.walkIn;
+            body.court_id = Number(body.court_id);
+            await this.run(async () => {
+                const { data } = await this.api('POST', '/owner/bookings', body);
+                this.walkInModal = false;
+                this.notify(`Đã đặt ${data.court.name} cho ${data.customer.name}: ${this.fmtTime(data.starts_at)}–${this.fmtTime(data.ends_at)}, ${this.money(data.total_price)} trả tại sân.`);
+                this.ownerDate = this.walkIn.date;
+                await this.loadOwnerBookings();
+                this.loadStats();
+            });
+        },
+
+        openCourtForm(c) {
+            this.courtForm = { id: c.id, name: c.name, sport_type: c.sport_type, base_price_per_hour: c.base_price_per_hour };
+            this.courtModal = true;
+        },
+
+        async saveCourt() {
+            const { id, ...body } = this.courtForm;
+            await this.run(async () => {
+                await this.api('PATCH', `/owner/courts/${id}`, body);
+                this.courtModal = false;
+                this.notify(`Đã lưu ${body.name}.`);
+                await this.loadOwnerVenues();
+            });
+        },
+
+        async deleteVenue() {
+            const v = this.venueForm;
+            const ok = await this.confirm({
+                title: `Xóa ${v.name}?`,
+                message: 'Toàn bộ sân con, bảng giá và lịch sử đặt sân của cụm này sẽ bị xóa. Nếu chỉ muốn tạm ngưng nhận khách, hãy tắt "Đang hoạt động".',
+                confirmText: 'Xóa cụm sân',
+                danger: true,
+            });
+            if (!ok) return;
+            await this.run(async () => {
+                await this.api('DELETE', `/owner/venues/${v.id}`);
+                this.venueModal = false;
+                this.notify('Đã xóa cụm sân.');
+                await this.loadOwnerVenues();
+                this.loadAllVenues();
+                this.loadStats();
+            });
+        },
+
         openRuleForm(c) {
             const v = this.ownerVenues.find((x) => x.courts.some((y) => y.id === c.id));
             this.ruleForm = { court_id: c.id, courtName: `${v?.name} · ${c.name}`, day_type: 'weekday', start_time: '17:00', end_time: '22:00', price_per_hour: Math.round(c.base_price_per_hour * 1.5 / 10000) * 10000 };
@@ -1049,6 +1231,10 @@ function app() {
         fmtTime(iso) {
             const d = new Date(iso);
             return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        },
+
+        fmtRangeShort(b) {
+            return `${this.fmtTime(b.starts_at)} – ${this.fmtTime(b.ends_at)}, ${this.fmtWeekday(b.starts_at)} ${this.fmtDay(b.starts_at)}`;
         },
 
         fmtDateTime(iso) {

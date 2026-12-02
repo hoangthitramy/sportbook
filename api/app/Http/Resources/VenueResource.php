@@ -23,6 +23,7 @@ class VenueResource extends JsonResource
             'is_active' => $this->is_active,
             'min_price_per_hour' => $this->whenHas('courts_min_base_price_per_hour'),
             'courts' => CourtResource::collection($this->whenLoaded('courts')),
+            'available_courts' => $this->when($this->resource->getAttribute('available_courts') !== null, fn () => $this->resource->getAttribute('available_courts')),
         ];
     }
 }

@@ -55,6 +55,8 @@ class DashboardController extends Controller
             ->get();
 
         $earned = $bookings->whereIn('status', [BookingStatus::Confirmed, BookingStatus::Completed]);
+        // Khách không đến vẫn mất cọc: chủ sân giữ tiền cọc.
+        $deposits = $bookings->whereIn('status', [BookingStatus::Confirmed, BookingStatus::Completed, BookingStatus::NoShow]);
 
         $bookedMinutes = $earned->sum(fn (Booking $b) => $b->starts_at->diffInMinutes($b->ends_at));
         $capacityMinutes = $courts->sum(function (Court $c) use ($days) {
@@ -68,7 +70,8 @@ class DashboardController extends Controller
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'revenue' => $earned->sum('total_price'),
-            'deposits_collected' => $earned->sum('deposit_amount'),
+            'deposits_collected' => $deposits->sum('deposit_amount'),
+            'walk_in_bookings' => $earned->where('channel', 'walk_in')->count(),
             'bookings_by_status' => collect(BookingStatus::cases())
                 ->mapWithKeys(fn ($s) => [$s->value => $bookings->where('status', $s)->count()]),
             'occupancy_rate' => $capacityMinutes ? round($bookedMinutes / $capacityMinutes, 4) : 0,

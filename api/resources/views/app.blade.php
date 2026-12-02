@@ -285,7 +285,34 @@
                 </select>
             </span>
         </label>
+        <label class="field">
+            <span>Ngày</span>
+            <span class="field-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>
+                <select x-model="filters.date" @change="if (filters.start_time && !searchTimes.includes(filters.start_time)) filters.start_time = ''; applyFilters()">
+                    <option value="">Ngày bất kỳ</option>
+                    <template x-for="d in days" :key="d.value"><option :value="d.value" x-text="fmtDateLong(d.value)"></option></template>
+                </select>
+            </span>
+        </label>
+        <label class="field">
+            <span>Giờ bắt đầu</span>
+            <span class="field-icon">
+                <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
+                <select x-model="filters.start_time" @change="applyFilters()">
+                    <option value="">Giờ bất kỳ</option>
+                    <template x-for="t in searchTimes" :key="t"><option :value="t" x-text="t"></option></template>
+                </select>
+            </span>
+        </label>
+        <label class="field">
+            <span>Thời lượng</span>
+            <select x-model.number="filters.duration" @change="applyFilters()">
+                <template x-for="d in durations" :key="d.v"><option :value="d.v" x-text="d.l" :selected="d.v === filters.duration"></option></template>
+            </select>
+        </label>
     </form>
+    <p class="search-hint" x-show="filters.date && !filters.start_time"><svg class="i sm" aria-hidden="true"><use href="#i-info"/></svg>Chọn thêm giờ bắt đầu để xem sân nào còn trống.</p>
     <div class="chip-row">
         <button class="chip-toggle" :class="{ on: !filters.sport_type }" @click="filters.sport_type = ''; applyFilters()">Tất cả</button>
         <template x-for="(label, key) in SPORTS" :key="key">
@@ -295,7 +322,9 @@
         </template>
     </div>
 
-    <h2 class="results-title" x-text="loading.venues ? 'Đang tải…' : venues.length + ' cụm sân phù hợp'"></h2>
+    <h2 class="results-title" x-text="loading.venues ? 'Đang tải…' : (timeSearch
+        ? venues.length + ' cụm sân còn trống ' + filters.start_time + '–' + addMin(filters.start_time, filters.duration) + ', ' + fmtDateLong(filters.date)
+        : venues.length + ' cụm sân phù hợp')"></h2>
     <div class="venue-grid">
         <template x-for="n in (loading.venues && !venues.length ? 6 : 0)" :key="'sk' + n"><div class="venue-card skeleton"></div></template>
         <template x-for="v in venues" :key="v.id">
@@ -305,8 +334,8 @@
 
     <div class="empty" x-show="!loading.venues && !venues.length">
         <span class="empty-icon"><svg class="i"><use href="#i-search"/></svg></span>
-        <h3>Không tìm thấy sân phù hợp</h3>
-        <p class="muted">Thử bỏ bớt bộ lọc hoặc tìm theo tên khác.</p>
+        <h3 x-text="timeSearch ? 'Khung giờ này đã kín sân' : 'Không tìm thấy sân phù hợp'"></h3>
+        <p class="muted" x-text="timeSearch ? 'Thử giờ khác, ngày khác hoặc rút ngắn thời lượng.' : 'Thử bỏ bớt bộ lọc hoặc tìm theo tên khác.'"></p>
         <button class="btn btn-ghost" @click="resetFilters()">Xóa bộ lọc</button>
     </div>
 </section>

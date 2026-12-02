@@ -44,6 +44,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('courts/{court}/price-rules', [Owner\CourtController::class, 'storePriceRule']);
         Route::delete('price-rules/{priceRule}', [Owner\CourtController::class, 'destroyPriceRule']);
         Route::get('bookings', [Owner\DashboardController::class, 'bookings']);
+        Route::post('bookings', [Owner\BookingController::class, 'store']);
+        Route::post('bookings/{booking}/cancel', [Owner\BookingController::class, 'cancel']);
+        Route::post('bookings/{booking}/no-show', [Owner\BookingController::class, 'noShow']);
         Route::get('stats', [Owner\DashboardController::class, 'stats']);
     });
 });

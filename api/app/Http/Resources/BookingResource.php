@@ -22,12 +22,17 @@ class BookingResource extends JsonResource
             'paid_at' => $this->paid_at?->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'note' => $this->note,
+            'channel' => $this->channel,
+            'cancelled_by' => $this->cancelled_by,
+            'cancel_reason' => $this->cancel_reason,
             'created_at' => $this->created_at?->toIso8601String(),
             'court' => new CourtResource($this->whenLoaded('court')),
             'venue' => $this->whenLoaded('court', fn () => $this->court->relationLoaded('venue')
                 ? $this->court->venue->only(['id', 'name', 'address'])
                 : null),
-            'customer' => $this->whenLoaded('user', fn () => $this->user->only(['id', 'name', 'phone'])),
+            'customer' => $this->when($this->relationLoaded('user'), fn () => $this->user
+                ? $this->user->only(['id', 'name', 'phone'])
+                : ['id' => null, 'name' => $this->guest_name, 'phone' => $this->guest_phone]),
         ];
     }
 }
