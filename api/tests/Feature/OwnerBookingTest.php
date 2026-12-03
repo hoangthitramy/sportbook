@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\BookingStatus;
 use App\Enums\Role;
 use App\Models\Booking;
 use App\Models\Court;
@@ -161,5 +162,20 @@ class OwnerBookingTest extends TestCase
         $this->assertCount(0, $this->getJson('/api/venues?date=2026-12-08&start_time=22:30&duration=60')->json('data'));
         // Kết thúc đúng giờ đóng cửa vẫn hợp lệ
         $this->assertNotEmpty($this->getJson('/api/venues?date=2026-12-08&start_time=22:00&duration=60')->json('data'));
+    }
+
+    public function test_owner_daily_schedule_returns_every_booking_of_the_day(): void
+    {
+        foreach (range(0, 34) as $i) {
+            Booking::create([
+                'code' => 'T'.$i, 'court_id' => $this->court->id, 'user_id' => $this->owner->id,
+                'starts_at' => Carbon::parse('2026-12-08 06:00')->addMinutes(30 * $i),
+                'ends_at' => Carbon::parse('2026-12-08 06:30')->addMinutes(30 * $i),
+                'total_price' => 150000, 'deposit_amount' => 45000, 'status' => BookingStatus::Confirmed,
+            ]);
+        }
+        Sanctum::actingAs($this->owner);
+
+        $this->getJson('/api/owner/bookings?date=2026-12-08&per_page=200')->assertOk()->assertJsonCount(35, 'data');
     }
 }

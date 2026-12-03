@@ -962,7 +962,8 @@ function app() {
         },
 
         async loadOwnerBookings() {
-            const params = new URLSearchParams({ date: this.ownerDate });
+            // Một ngày có thể vượt 30 đơn: lấy đủ cả ngày trong một lần
+            const params = new URLSearchParams({ date: this.ownerDate, per_page: 200 });
             if (this.ownerVenueFilter) params.set('venue_id', this.ownerVenueFilter);
             try {
                 this.ownerBookings = (await this.api('GET', `/owner/bookings?${params}`)).data;

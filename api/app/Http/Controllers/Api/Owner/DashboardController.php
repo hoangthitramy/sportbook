@@ -19,6 +19,7 @@ class DashboardController extends Controller
             'date' => ['nullable', 'date_format:Y-m-d'],
             'status' => ['nullable', 'string'],
             'venue_id' => ['nullable', 'integer'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
         $items = Booking::query()
@@ -28,7 +29,7 @@ class DashboardController extends Controller
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->with(['court.venue', 'user'])
             ->orderBy('starts_at')
-            ->paginate(30);
+            ->paginate($data['per_page'] ?? 30);
 
         return BookingResource::collection($items);
     }
